@@ -27,7 +27,7 @@ type Visibilities struct {
 	Presence  Visibility `json:"presence"`  // 在线状态可见性
 }
 
-// Normalize 将未设置的可见性统一为 private，供资料写入与展示前调用。
+// Normalize 将未设置的资料可见性统一为 private，在线状态默认 public，供资料写入与展示前调用。
 func (v *Visibilities) Normalize() {
 	if v.RealName == "" {
 		v.RealName = VisibilityPrivate
@@ -39,7 +39,7 @@ func (v *Visibilities) Normalize() {
 		v.Following = VisibilityPrivate
 	}
 	if v.Presence == "" {
-		v.Presence = VisibilityPrivate
+		v.Presence = VisibilityPublic
 	}
 }
 
