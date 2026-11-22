@@ -6,7 +6,6 @@ import (
 	permsvc "fdfz-student-id/internal/service/perm"
 	usersvc "fdfz-student-id/internal/service/user"
 	"fdfz-student-id/internal/util/handling"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/guregu/null/v6"
@@ -56,7 +55,6 @@ func (r *updateProfileReq) empty() bool {
 // 写库使用 updated_at 乐观锁，资料并发修改时返回 409。
 func updateUserProfileHandler(c *gin.Context) *errs.Error {
 	claims := handling.MustGetClaims(c)
-	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
 	targetID, err := handling.ParseUserID(c, claims.UserID, "id")
 	if err != nil {
 		return err
@@ -204,13 +202,5 @@ func updateUserProfileHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	filtered, err := handling.UsersJSON(c.Request.Context(), claims, target)
-	if err != nil {
-		return err
-	}
-	attachPresence(c, claims, filtered, []*model.User{target})
-	attachPinnedStats(c, claims, filtered)
-
-	c.JSON(http.StatusOK, filtered[0])
-	return nil
+	return respondUserProfile(c, claims, target)
 }

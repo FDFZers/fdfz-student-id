@@ -158,22 +158,46 @@ func CreateUser(ctx context.Context, u *model.User, pwd *model.UserPassword) *er
 // 获取用户
 // ---------------------------------------------------------------------------
 
-// getUserSQL 按 ID 查询用户，软删除的用户不返回。
-const getUserSQL = `
-SELECT id, username, type, student_num, real_name, school,
-    nickname, signature, bio, visibilities, password_reset_required, two_factor_enabled,
-    app_notifications_enabled, created_at, updated_at, deleted_at
-FROM users
-WHERE id = $1 AND deleted_at IS NULL
+// userSelectColumns 是 scanUser 的固定列顺序。
+const userSelectColumns = `
+id, username, type, student_num, real_name, school,
+nickname, signature, bio, visibilities, password_reset_required, two_factor_enabled,
+app_notifications_enabled, created_at, updated_at, deleted_at
 `
 
-const getUserIncludingDeletedSQL = `
-SELECT id, username, type, student_num, real_name, school,
-    nickname, signature, bio, visibilities, password_reset_required, two_factor_enabled,
-    app_notifications_enabled, created_at, updated_at, deleted_at
-FROM users
-WHERE id = $1
-`
+// getUserSQL 按 ID 查询用户，软删除的用户不返回。
+const getUserSQL = `SELECT ` + userSelectColumns + ` FROM users WHERE id = $1 AND deleted_at IS NULL`
+
+const getUsersByIDsSQL = `SELECT ` + userSelectColumns + ` FROM users WHERE id = ANY($1) AND deleted_at IS NULL`
+
+// GetUsersByIDs 批量读取未删除用户，供在线状态等批量接口复用，避免逐用户查询。
+// 不读写单用户缓存；调用方通常只需要一次批量快照。
+func GetUsersByIDs(ctx context.Context, ids []int64) (map[int64]*model.User, *errs.Error) {
+	result := make(map[int64]*model.User, len(ids))
+	if len(ids) == 0 {
+		return result, nil
+	}
+
+	rows, err := db.R.Query(ctx, getUsersByIDsSQL, ids)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "用户", "Failed to batch get users")
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		user, e := scanUser(rows)
+		if e != nil {
+			return nil, errs.CreatePGError(e, "用户", "Failed to scan user batch")
+		}
+		result[user.ID] = user
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errs.CreatePGError(err, "用户", "Failed to iterate user batch")
+	}
+	return result, nil
+}
+
+const getUserIncludingDeletedSQL = `SELECT ` + userSelectColumns + ` FROM users WHERE id = $1`
 
 // getUsernameSQL 按用户名（大小写不敏感）查询用户 ID，软删除的用户不返回。
 const getUsernameSQL = `

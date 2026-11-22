@@ -51,14 +51,8 @@ func toProfilePinnedStats(stats []*statsvc.UserStat) []profilePinnedStat {
 // 没有统计读取权限或查询失败时省略字段，不影响基础资料接口。
 func attachPinnedStats(c *gin.Context, claims *model.RegisteredTokenClaims, items []gin.H) {
 	for _, item := range items {
-		if _, ok := item["username"]; !ok {
-			continue
-		}
-		if deleted, _ := item["deleted"].(bool); deleted {
-			continue
-		}
-		id, ok := item["id"].(int64)
-		if !ok || id <= 0 {
+		id, ok := profileItemID(item)
+		if !ok {
 			continue
 		}
 		stats, err := statsvc.ListPinnedProfileStats(c.Request.Context(), claims, id)

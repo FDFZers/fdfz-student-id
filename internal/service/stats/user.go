@@ -10,6 +10,7 @@ import (
 	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
 	usersvc "fdfz-student-id/internal/service/user"
+	"fdfz-student-id/internal/util/handling"
 
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
@@ -75,13 +76,21 @@ func scanUserStat(rows pgx.Rows) (*scannedUserStat, *errs.Error) {
 	return &row, nil
 }
 
-// ListUserStats 返回某用户主页统计页的数据。
-// 他人视图按可见性/app 拥有者过滤，且不返回置顶设置；本人视图返回全部并带置顶信息。
-func ListUserStats(
+// userStatsViewer 是一次用户统计查询中复用的权限、关系和可见性上下文。
+type userStatsViewer struct {
+	claims       *model.RegisteredTokenClaims
+	targetUserID int64
+	isSelf       bool
+	isAdmin      bool
+	relationship model.Relationship
+}
+
+// newUserStatsViewer 校验统计读取权限并预取关注关系，供所有统计行复用。
+func newUserStatsViewer(
 	ctx context.Context,
 	claims *model.RegisteredTokenClaims,
 	targetUserID int64,
-) ([]*UserStat, *errs.Error) {
+) (*userStatsViewer, *errs.Error) {
 	isSelf := claims.UserID == targetUserID
 	isAdmin := permsvc.HasPermission(claims, permsvc.PermUsersStatsRead)
 
@@ -95,42 +104,59 @@ func ListUserStats(
 		return nil, errs.PermissionDeniedError().AppendDetails("权限不足", "鉴权失败").Seal()
 	}
 
-	relationship := model.RelationshipNone
+	viewer := &userStatsViewer{
+		claims:       claims,
+		targetUserID: targetUserID,
+		isSelf:       isSelf,
+		isAdmin:      isAdmin,
+	}
 	if !isSelf && !isAdmin {
 		rel, err := usersvc.GetFollowRelationship(ctx, claims.UserID, targetUserID)
 		if err != nil {
 			return nil, err
 		}
-		relationship = rel
+		viewer.relationship = rel
 	}
+	return viewer, nil
+}
 
-	rows, err := db.R.Query(ctx, userStatSelect+` WHERE v.user_id = $1 ORDER BY a.id, d.sort_order, d.id`, targetUserID)
-	if err != nil {
-		return nil, errs.CreatePGError(err, "统计数据", "Failed to query user stats")
+// canView 判断统计行是否对当前 viewer 可见；app 拥有者仍可查看自己应用的数据。
+func (v *userStatsViewer) canView(row *scannedUserStat) bool {
+	if v.isSelf || v.isAdmin || row.appOwnerID == v.claims.UserID {
+		return true
 	}
-	defer rows.Close()
+	return handling.CanViewVisibilityWithRelationship(
+		v.claims.UserID,
+		v.targetUserID,
+		row.stat.Visibility,
+		v.relationship,
+	)
+}
 
+// collectUserStats 扫描统计行并按 viewer 权限过滤。
+// pinnedOnly 为 true 时强制设置 pinned/pin_position；否则仅本人视图返回置顶信息。
+func collectUserStats(
+	rows pgx.Rows,
+	viewer *userStatsViewer,
+	pinnedOnly bool,
+) ([]*UserStat, *errs.Error) {
 	result := make([]*UserStat, 0)
 	for rows.Next() {
-		row, e := scanUserStat(rows)
-		if e != nil {
-			return nil, e
+		row, err := scanUserStat(rows)
+		if err != nil {
+			return nil, err
 		}
-		if !isSelf && !isAdmin {
-			// 普通用户需按可见性或 app 拥有者身份放行。
-			if row.appOwnerID != claims.UserID {
-				switch row.stat.Visibility {
-				case model.VisibilityPublic:
-				case model.VisibilityFriends:
-					if relationship != model.RelationshipFriends {
-						continue
-					}
-				default:
-					continue
-				}
+		if !viewer.canView(row) {
+			continue
+		}
+		if pinnedOnly {
+			pinned := true
+			row.stat.Pinned = &pinned
+			if row.pinPosition.Valid {
+				position := int16(row.pinPosition.Int64)
+				row.stat.PinPosition = &position
 			}
-		}
-		if isSelf {
+		} else if viewer.isSelf {
 			pinned := row.pinned
 			row.stat.Pinned = &pinned
 			if row.pinPosition.Valid {
@@ -144,6 +170,26 @@ func ListUserStats(
 		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate user stats")
 	}
 	return result, nil
+}
+
+// ListUserStats 返回某用户主页统计页的数据。
+// 他人视图按可见性/app 拥有者过滤，且不返回置顶设置；本人视图返回全部并带置顶信息。
+func ListUserStats(
+	ctx context.Context,
+	claims *model.RegisteredTokenClaims,
+	targetUserID int64,
+) ([]*UserStat, *errs.Error) {
+	viewer, err := newUserStatsViewer(ctx, claims, targetUserID)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, e := db.R.Query(ctx, userStatSelect+` WHERE v.user_id = $1 ORDER BY a.id, d.sort_order, d.id`, targetUserID)
+	if e != nil {
+		return nil, errs.CreatePGError(e, "统计数据", "Failed to query user stats")
+	}
+	defer rows.Close()
+	return collectUserStats(rows, viewer, false)
 }
 
 const pinnedStatsSelect = `
@@ -228,67 +274,19 @@ func ListPinnedProfileStats(
 	claims *model.RegisteredTokenClaims,
 	targetUserID int64,
 ) ([]*UserStat, *errs.Error) {
-	isSelf := claims.UserID == targetUserID
-	isAdmin := permsvc.HasPermission(claims, permsvc.PermUsersStatsRead)
-
-	var allowed bool
-	if isSelf {
-		allowed = permsvc.HasPermission(claims, permsvc.PermUserStatsRead)
-	} else {
-		allowed = permsvc.HasPermission(claims, permsvc.PermUsersStatsReadAllowed)
-	}
-	if !allowed {
-		return nil, errs.PermissionDeniedError().AppendDetails("权限不足", "鉴权失败").Seal()
+	viewer, err := newUserStatsViewer(ctx, claims, targetUserID)
+	if err != nil {
+		return nil, err
 	}
 
-	relationship := model.RelationshipNone
-	if !isSelf && !isAdmin {
-		rel, err := usersvc.GetFollowRelationship(ctx, claims.UserID, targetUserID)
-		if err != nil {
-			return nil, err
-		}
-		relationship = rel
-	}
-
-	rows, err := db.R.Query(ctx, userStatSelect+`
+	rows, e := db.R.Query(ctx, userStatSelect+`
 WHERE v.user_id = $1 AND COALESCE(s.pinned, FALSE)
 ORDER BY s.pin_position, d.sort_order, d.id`, targetUserID)
-	if err != nil {
-		return nil, errs.CreatePGError(err, "统计数据", "Failed to query profile pinned stats")
+	if e != nil {
+		return nil, errs.CreatePGError(e, "统计数据", "Failed to query profile pinned stats")
 	}
 	defer rows.Close()
-
-	result := make([]*UserStat, 0, PinLimit)
-	for rows.Next() {
-		row, e := scanUserStat(rows)
-		if e != nil {
-			return nil, e
-		}
-		if !isSelf && !isAdmin {
-			if row.appOwnerID != claims.UserID {
-				switch row.stat.Visibility {
-				case model.VisibilityPublic:
-				case model.VisibilityFriends:
-					if relationship != model.RelationshipFriends {
-						continue
-					}
-				default:
-					continue
-				}
-			}
-		}
-		pinned := true
-		row.stat.Pinned = &pinned
-		if row.pinPosition.Valid {
-			position := int16(row.pinPosition.Int64)
-			row.stat.PinPosition = &position
-		}
-		result = append(result, &row.stat)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate profile pinned stats")
-	}
-	return result, nil
+	return collectUserStats(rows, viewer, true)
 }
 
 const pinnedDefinitionIDsSQL = `

@@ -32,6 +32,11 @@ func queryHandler(c *gin.Context) *errs.Error {
 
 	claims := handling.MustGetClaims(c)
 	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
+	targets, err := usersvc.GetUsersByIDs(c.Request.Context(), req.UserIDs)
+	if err != nil {
+		return err
+	}
+
 	allowed := make([]int64, 0, len(req.UserIDs))
 	seen := make(map[int64]struct{}, len(req.UserIDs))
 	for _, id := range req.UserIDs {
@@ -42,10 +47,7 @@ func queryHandler(c *gin.Context) *errs.Error {
 			continue
 		}
 		seen[id] = struct{}{}
-		target, err := usersvc.GetUserByID(c.Request.Context(), id)
-		if err != nil {
-			return err
-		}
+		target := targets[id]
 		if target == nil {
 			continue
 		}

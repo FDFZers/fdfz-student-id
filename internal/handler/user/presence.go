@@ -28,14 +28,8 @@ func attachPresence(
 	allowed := make(map[int64]struct{}, len(items))
 	ids := make([]int64, 0, len(items))
 	for _, item := range items {
-		if _, ok := item["username"]; !ok {
-			continue
-		}
-		if deleted, _ := item["deleted"].(bool); deleted {
-			continue
-		}
-		id, ok := item["id"].(int64)
-		if !ok || id <= 0 {
+		id, ok := profileItemID(item)
+		if !ok {
 			continue
 		}
 		target := targetByID[id]
