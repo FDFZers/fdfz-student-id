@@ -221,6 +221,76 @@ func ListPinnedStats(ctx context.Context, userID int64) ([]*UserStat, *errs.Erro
 	return result, nil
 }
 
+// ListPinnedProfileStats 返回用户资料中应展示的置顶统计项。
+// 与 ListPinnedStats 不同，它会按调用者权限和统计可见性过滤，供个人资料接口使用。
+func ListPinnedProfileStats(
+	ctx context.Context,
+	claims *model.RegisteredTokenClaims,
+	targetUserID int64,
+) ([]*UserStat, *errs.Error) {
+	isSelf := claims.UserID == targetUserID
+	isAdmin := permsvc.HasPermission(claims, permsvc.PermUsersStatsRead)
+
+	var allowed bool
+	if isSelf {
+		allowed = permsvc.HasPermission(claims, permsvc.PermUserStatsRead)
+	} else {
+		allowed = permsvc.HasPermission(claims, permsvc.PermUsersStatsReadAllowed)
+	}
+	if !allowed {
+		return nil, errs.PermissionDeniedError().AppendDetails("权限不足", "鉴权失败").Seal()
+	}
+
+	relationship := model.RelationshipNone
+	if !isSelf && !isAdmin {
+		rel, err := usersvc.GetFollowRelationship(ctx, claims.UserID, targetUserID)
+		if err != nil {
+			return nil, err
+		}
+		relationship = rel
+	}
+
+	rows, err := db.R.Query(ctx, userStatSelect+`
+WHERE v.user_id = $1 AND COALESCE(s.pinned, FALSE)
+ORDER BY s.pin_position, d.sort_order, d.id`, targetUserID)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to query profile pinned stats")
+	}
+	defer rows.Close()
+
+	result := make([]*UserStat, 0, PinLimit)
+	for rows.Next() {
+		row, e := scanUserStat(rows)
+		if e != nil {
+			return nil, e
+		}
+		if !isSelf && !isAdmin {
+			if row.appOwnerID != claims.UserID {
+				switch row.stat.Visibility {
+				case model.VisibilityPublic:
+				case model.VisibilityFriends:
+					if relationship != model.RelationshipFriends {
+						continue
+					}
+				default:
+					continue
+				}
+			}
+		}
+		pinned := true
+		row.stat.Pinned = &pinned
+		if row.pinPosition.Valid {
+			position := int16(row.pinPosition.Int64)
+			row.stat.PinPosition = &position
+		}
+		result = append(result, &row.stat)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate profile pinned stats")
+	}
+	return result, nil
+}
+
 const pinnedDefinitionIDsSQL = `
 SELECT s.definition_id
 FROM user_stat_settings s

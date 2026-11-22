@@ -158,6 +158,7 @@ func countFriendsHandler(c *gin.Context) *errs.Error {
 // 列表项会经过 usersJSON，因此返回字段仍受调用方权限与各用户 visibilities 约束。
 func serveFollowList(c *gin.Context, rel model.Relationship) *errs.Error {
 	claims := handling.MustGetClaims(c)
+	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
 
 	// 解析目标用户（缺省为自己）与分页参数
 
@@ -193,6 +194,7 @@ func serveFollowList(c *gin.Context, rel model.Relationship) *errs.Error {
 	if err != nil {
 		return err
 	}
+	attachPresence(c, claims, filtered, list.Users)
 
 	handling.RespondList(c, list.Count, filtered)
 	return nil
@@ -297,25 +299,12 @@ func canViewFollowList(
 		return errs.CreateAndLogInternalError(errors.New("unknown follow relationship type"), "Unknown follow relationship type").AppendDetails("关注关系类型不受支持")
 	}
 
-	var r *model.Relationship
 	for _, visibility := range visibilities {
-		switch visibility {
-		case model.VisibilityPublic:
-			continue
-		case model.VisibilityFriends:
-			// 多个可见性可能都要查关系，只查询一次
-			if r == nil {
-				rel, err := usersvc.GetFollowRelationship(c.Request.Context(), claims.UserID, target.ID)
-				if err != nil {
-					return err
-				}
-				r = &rel
-			}
-			if *r != model.RelationshipFriends {
-				return errs.PermissionDeniedError().AppendDetails("权限不足")
-			}
-			continue
-		default:
+		visible, err := handling.CanViewVisibility(c.Request.Context(), claims.UserID, target.ID, visibility)
+		if err != nil {
+			return err
+		}
+		if !visible {
 			return errs.PermissionDeniedError().AppendDetails("权限不足")
 		}
 	}

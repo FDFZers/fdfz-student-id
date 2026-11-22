@@ -24,6 +24,7 @@ type Visibilities struct {
 	RealName  Visibility `json:"real_name"` // 真实姓名可见性
 	Followers Visibility `json:"followers"` // 粉丝列表可见性
 	Following Visibility `json:"following"` // 关注列表可见性
+	Presence  Visibility `json:"presence"`  // 在线状态可见性
 }
 
 // Normalize 将未设置的可见性统一为 private，供资料写入与展示前调用。
@@ -36,6 +37,9 @@ func (v *Visibilities) Normalize() {
 	}
 	if v.Following == "" {
 		v.Following = VisibilityPrivate
+	}
+	if v.Presence == "" {
+		v.Presence = VisibilityPrivate
 	}
 }
 

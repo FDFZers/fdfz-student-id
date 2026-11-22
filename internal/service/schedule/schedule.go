@@ -4,6 +4,7 @@ import (
 	"context"
 	authsvc "fdfz-student-id/internal/service/auth"
 	oauthsvc "fdfz-student-id/internal/service/oauth"
+	presencesvc "fdfz-student-id/internal/service/presence"
 	usersvc "fdfz-student-id/internal/service/user"
 	"log/slog"
 
@@ -59,6 +60,19 @@ func ScheduleCron() (*cron.Cron, error) {
 			slog.Error("Failed to finalize scheduled account deletions", "error", err.Info)
 		} else if count > 0 {
 			slog.Info("Finalized scheduled account deletions", "count", count)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 每 10 分钟把 Redis 中的在线心跳异步落库；间隔不可低于 10 分钟
+	_, err = c.AddFunc("*/10 * * * *", func() {
+		count, err := presencesvc.FlushDirty(context.Background())
+		if err != nil {
+			slog.Error("Failed to flush user presence", "error", err.Info)
+		} else if count > 0 {
+			slog.Info("Flushed user presence", "count", count)
 		}
 	})
 	if err != nil {

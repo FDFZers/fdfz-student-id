@@ -7,7 +7,6 @@ import (
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
-	usersvc "fdfz-student-id/internal/service/user"
 	userpermsvc "fdfz-student-id/internal/service/userperm"
 
 	"github.com/gin-gonic/gin"
@@ -132,18 +131,11 @@ func UsersJSON(ctx context.Context, claims *model.RegisteredTokenClaims, targetU
 			} else if !otherRealNameAllowed {
 				realName = false
 			} else {
-				switch targetUser.Visibilities.RealName {
-				case model.VisibilityPublic:
-					realName = true
-				case model.VisibilityFriends:
-					rel, err := usersvc.GetFollowRelationship(ctx, claims.UserID, targetUser.ID)
-					if err != nil {
-						return nil, err
-					}
-					realName = rel == model.RelationshipFriends
-				default:
-					realName = false
+				visible, err := CanViewVisibility(ctx, claims.UserID, targetUser.ID, targetUser.Visibilities.RealName)
+				if err != nil {
+					return nil, err
 				}
+				realName = visible
 			}
 		}
 

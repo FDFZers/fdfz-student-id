@@ -17,11 +17,12 @@ type updateVisibilitiesReq struct {
 	RealName  *model.Visibility `json:"real_name"`
 	Followers *model.Visibility `json:"followers"`
 	Following *model.Visibility `json:"following"`
+	Presence  *model.Visibility `json:"presence"`
 }
 
 // empty 判断是否没有任何可见性字段需要修改。
 func (r *updateVisibilitiesReq) empty() bool {
-	return r == nil || (r.RealName == nil && r.Followers == nil && r.Following == nil)
+	return r == nil || (r.RealName == nil && r.Followers == nil && r.Following == nil && r.Presence == nil)
 }
 
 // updateProfileReq 用户资料修改请求；所有字段均为指针，nil 表示不修改。
@@ -55,6 +56,7 @@ func (r *updateProfileReq) empty() bool {
 // 写库使用 updated_at 乐观锁，资料并发修改时返回 409。
 func updateUserProfileHandler(c *gin.Context) *errs.Error {
 	claims := handling.MustGetClaims(c)
+	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
 	targetID, err := handling.ParseUserID(c, claims.UserID, "id")
 	if err != nil {
 		return err
@@ -143,6 +145,7 @@ func updateUserProfileHandler(c *gin.Context) *errs.Error {
 			{req.Visibilities.RealName, &target.Visibilities.RealName},
 			{req.Visibilities.Followers, &target.Visibilities.Followers},
 			{req.Visibilities.Following, &target.Visibilities.Following},
+			{req.Visibilities.Presence, &target.Visibilities.Presence},
 		} {
 			if field.Value == nil {
 				continue
@@ -205,6 +208,8 @@ func updateUserProfileHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
+	attachPresence(c, claims, filtered, []*model.User{target})
+	attachPinnedStats(c, claims, filtered)
 
 	c.JSON(http.StatusOK, filtered[0])
 	return nil

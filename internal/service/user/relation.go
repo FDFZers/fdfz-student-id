@@ -159,6 +159,10 @@ SELECT
 // GetFollowRelationship 查询 viewer 与 target 之间的关系：none/followed/following/friends，结果缓存 1 分钟。
 // 注意：关系有方向，viewer/target 反过来查询结果可能不同（following 与 followed 互换）。
 func GetFollowRelationship(ctx context.Context, viewerID, targetID int64) (model.Relationship, *errs.Error) {
+	if rel, ok := getCachedFollowRelationship(ctx, viewerID, targetID); ok {
+		return rel, nil
+	}
+
 	rel, err := db.GetCached(
 		ctx,
 		"关注关系",
@@ -189,8 +193,10 @@ func GetFollowRelationship(ctx context.Context, viewerID, targetID int64) (model
 		return "", err
 	}
 	if rel == nil {
+		setCachedFollowRelationship(ctx, viewerID, targetID, model.RelationshipNone)
 		return model.RelationshipNone, nil
 	}
+	setCachedFollowRelationship(ctx, viewerID, targetID, *rel)
 	return *rel, nil
 }
 

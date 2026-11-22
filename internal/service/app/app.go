@@ -21,6 +21,10 @@ import (
 // CoreNamespace 是内置 student_id 应用的命名空间，停用、删除或改名都会导致权限目录失效。
 const CoreNamespace = "student_id"
 
+// CoreAppID 是内置 student_id 应用固定使用的数据库 ID。
+// 该应用由初始化迁移创建，部署中稳定为 1；心跳来源不需要再查询数据库。
+const CoreAppID int64 = 1
+
 // appColumns 是 apps 的查询列清单；顺序必须与 scanApp 的 Scan 参数一致。
 const appColumns = `
 id, namespace, owner_user_id, secret_hash, name, description, homepage_url,

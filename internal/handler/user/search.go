@@ -5,6 +5,7 @@ import (
 	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
 	searchsvc "fdfz-student-id/internal/service/search"
+	usersvc "fdfz-student-id/internal/service/user"
 	"fdfz-student-id/internal/util/handling"
 	"net/http"
 
@@ -71,6 +72,7 @@ func searchQueryHandler(c *gin.Context) *errs.Error {
 	}
 
 	claims := handling.MustGetClaims(c)
+	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
 	cfg := searchConfigForClaims(claims)
 	users, err := searchsvc.ExecSearch[model.User](c.Request.Context(), cfg, &req)
 	if err != nil {
@@ -81,6 +83,7 @@ func searchQueryHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
+	attachPresence(c, claims, filtered, users.Data)
 
 	handling.RespondList(c, users.Count, filtered)
 	return nil

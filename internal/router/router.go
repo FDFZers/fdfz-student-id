@@ -10,6 +10,7 @@ import (
 	"fdfz-student-id/internal/handler/notification"
 	"fdfz-student-id/internal/handler/oauth"
 	"fdfz-student-id/internal/handler/permissions"
+	presencehandler "fdfz-student-id/internal/handler/presence"
 	"fdfz-student-id/internal/handler/regreq"
 	"fdfz-student-id/internal/handler/security"
 	"fdfz-student-id/internal/handler/stats"
@@ -90,6 +91,7 @@ func InitRouter(r *gin.Engine) {
 	oauth.InitRoutes(v1)
 	notification.InitRoutes(v1, internal)
 	stats.InitRoutes(v1)
+	presencehandler.InitRoutes(v1)
 }
 
 // InitHealthCheckRouter 注册健康检查路由（生产环境单独监听 8080 端口）。
