@@ -4,6 +4,7 @@ import (
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
+	"math"
 	"mime/multipart"
 	"net/mail"
 	"net/url"
@@ -23,6 +24,11 @@ const (
 	MaxAppDescriptionLength = 2048 // 应用描述最大字符数
 	MaxPermissionLength     = 128  // 完整权限串的最大字符数
 	MaxReviewCommentLength  = 1024 // 注册申请审核意见最大字符数
+
+	MaxStatNameLength        = 64   // 统计项名称最大字符数
+	MaxStatDescriptionLength = 512  // 统计项描述最大字符数
+	MaxStatUnitLength        = 16   // 统计项单位最大字符数
+	MaxStatValue             = 1e15 // 统计值绝对值上限
 )
 
 // 各类输入的格式校验规则。统一使用 regexp2 的 \A...\z 全串匹配。
@@ -43,6 +49,10 @@ var (
 	regexTOTPCode = regexp2.MustCompile(`\A\d{6}\z`, regexp2.None)
 	// regexQQ QQ 号：5-12 位、非 0 开头的数字。
 	regexQQ = regexp2.MustCompile(`\A[1-9]\d{4,11}\z`, regexp2.None)
+	// regexStatKey 统计项 key：小写字母开头，2-32 位小写字母、数字或下划线。
+	regexStatKey = regexp2.MustCompile(`\A[a-z][a-z0-9_]{1,31}\z`, regexp2.None)
+	// regexStatIcon Lucide 图标名：小写字母/数字，连字符分隔。
+	regexStatIcon = regexp2.MustCompile(`\A[a-z0-9]+(-[a-z0-9]+)*\z`, regexp2.None)
 )
 
 // emailBlockedDomains 禁止注册/绑定使用的邮箱域名（校内域名不允许作为联系方式）。
@@ -198,6 +208,123 @@ func ValidateUserType(typ model.UserType) *errs.Error {
 func ValidateVisibility(visibility model.Visibility) *errs.Error {
 	if !visibility.IsValid() {
 		return errs.BadRequestError().AppendDetails("可见性取值错误")
+	}
+	return nil
+}
+
+// ValidateStatKey 校验统计项 key：小写字母开头，2-32 位小写字母、数字或下划线。
+func ValidateStatKey(key string) *errs.Error {
+	if key == "" {
+		return errs.BadRequestError().AppendDetails("未提供统计项 key")
+	}
+	if containsNUL(key) {
+		return errs.BadRequestError().AppendDetails("统计项 key 格式错误")
+	}
+	if ok, err := regexStatKey.MatchString(key); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to validate stat key").AppendDetails("统计项 key 校验失败")
+	} else if !ok {
+		return errs.BadRequestError().AppendDetails("统计项 key 格式错误")
+	}
+	return nil
+}
+
+// ValidateStatName 校验统计项名称：1-64 个字符。
+func ValidateStatName(name string) *errs.Error {
+	if strings.TrimSpace(name) == "" {
+		return errs.BadRequestError().AppendDetails("未提供统计项名称")
+	}
+	if containsNUL(name) {
+		return errs.BadRequestError().AppendDetails("统计项名称格式错误")
+	}
+	if utf8.RuneCountInString(name) > MaxStatNameLength {
+		return errs.BadRequestError().AppendDetails("统计项名称过长")
+	}
+	return nil
+}
+
+// ValidateStatDescription 校验统计项描述长度（允许为空）。
+func ValidateStatDescription(description string) *errs.Error {
+	if containsNUL(description) {
+		return errs.BadRequestError().AppendDetails("统计项描述格式错误")
+	}
+	if utf8.RuneCountInString(description) > MaxStatDescriptionLength {
+		return errs.BadRequestError().AppendDetails("统计项描述过长")
+	}
+	return nil
+}
+
+// ValidateStatIcon 校验统计项图标名（允许为空）。
+func ValidateStatIcon(icon string) *errs.Error {
+	if icon == "" {
+		return nil
+	}
+	if containsNUL(icon) {
+		return errs.BadRequestError().AppendDetails("统计项图标格式错误")
+	}
+	if ok, err := regexStatIcon.MatchString(icon); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to validate stat icon").AppendDetails("统计项图标校验失败")
+	} else if !ok {
+		return errs.BadRequestError().AppendDetails("统计项图标格式错误")
+	}
+	return nil
+}
+
+// ValidateStatUnit 校验统计项单位长度（允许为空）。
+func ValidateStatUnit(unit string) *errs.Error {
+	if containsNUL(unit) {
+		return errs.BadRequestError().AppendDetails("统计项单位格式错误")
+	}
+	if utf8.RuneCountInString(unit) > MaxStatUnitLength {
+		return errs.BadRequestError().AppendDetails("统计项单位过长")
+	}
+	return nil
+}
+
+// ValidateStatValueType 校验统计值类型枚举取值。
+func ValidateStatValueType(valueType model.StatValueType) *errs.Error {
+	if !valueType.IsValid() {
+		return errs.BadRequestError().AppendDetails("统计值类型取值错误")
+	}
+	return nil
+}
+
+// ValidateStatStatus 校验统计项状态枚举取值。
+func ValidateStatStatus(status model.StatStatus) *errs.Error {
+	if !status.IsValid() {
+		return errs.BadRequestError().AppendDetails("统计项状态取值错误")
+	}
+	return nil
+}
+
+// ValidateStatDecimals 校验小数展示位数：0-6。
+func ValidateStatDecimals(decimals int16) *errs.Error {
+	if decimals < 0 || decimals > 6 {
+		return errs.BadRequestError().AppendDetails("统计值小数位数错误")
+	}
+	return nil
+}
+
+// ValidateStatValue 校验统计值是否满足类型约束。
+func ValidateStatValue(valueType model.StatValueType, value float64) *errs.Error {
+	if math.IsNaN(value) || math.IsInf(value, 0) || math.Abs(value) > MaxStatValue {
+		return errs.BadRequestError().AppendDetails("统计值超出允许范围")
+	}
+	switch valueType {
+	case model.StatValueTypeInteger:
+		if math.Trunc(value) != value {
+			return errs.BadRequestError().AppendDetails("统计值必须为整数")
+		}
+	case model.StatValueTypeDuration:
+		if value < 0 {
+			return errs.BadRequestError().AppendDetails("时长不能为负数")
+		}
+	case model.StatValueTypePercent:
+		if value < 0 || value > 100 {
+			return errs.BadRequestError().AppendDetails("百分比必须在 0 到 100 之间")
+		}
+	case model.StatValueTypeDecimal:
+	default:
+		return errs.BadRequestError().AppendDetails("统计值类型取值错误")
 	}
 	return nil
 }

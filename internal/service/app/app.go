@@ -390,6 +390,18 @@ const deleteAppAuthorizationsSQL = `DELETE FROM oauth_authorizations WHERE app_i
 
 const suspendAppAuthorizationsSQL = `UPDATE oauth_authorizations SET status = $2 WHERE app_id = $1`
 
+// 应用删除后统计定义软删除，用户展示设置（可见性/置顶）一并清理；统计值保留但不再可见。
+const deleteAppStatSettingsSQL = `
+DELETE FROM user_stat_settings
+WHERE definition_id IN (SELECT id FROM stat_definitions WHERE app_id = $1)
+`
+
+const deleteAppStatDefinitionsSQL = `
+UPDATE stat_definitions
+SET deleted_at = now()
+WHERE app_id = $1 AND deleted_at IS NULL
+`
+
 // 命名空间在软删除后可被新应用复用，必须清理旧授权以免被继承。
 const deleteAppGrantsSQL = `
 DELETE FROM user_permission_grants
@@ -457,6 +469,12 @@ func DeleteApp(ctx context.Context, dh db.Handle, appID int64) (*model.OAuthApp,
 	}
 	if _, e := tx.Exec(ctx, scrubRequestedPermsNamespaceSQL, a.Namespace); e != nil {
 		return nil, errs.CreatePGError(e, "应用", "Failed to scrub requested perms namespace")
+	}
+	if _, e := tx.Exec(ctx, deleteAppStatSettingsSQL, appID); e != nil {
+		return nil, errs.CreatePGError(e, "应用", "Failed to delete app stat settings")
+	}
+	if _, e := tx.Exec(ctx, deleteAppStatDefinitionsSQL, appID); e != nil {
+		return nil, errs.CreatePGError(e, "应用", "Failed to delete app stat definitions")
 	}
 
 	if e := tx.Commit(ctx); e != nil {

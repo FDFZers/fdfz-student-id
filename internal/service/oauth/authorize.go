@@ -43,6 +43,7 @@ type ConsentRequest struct {
 	State               string    `json:"state"`
 	Permissions         []string  `json:"permissions"`
 	AllowNotifications  bool      `json:"allow_notifications"`
+	AllowStats          bool      `json:"allow_stats"`
 	CodeChallenge       string    `json:"code_challenge"`
 	CreatedAt           time.Time `json:"created_at"`
 }
@@ -54,6 +55,7 @@ type AuthorizationResult struct {
 	App                *model.OAuthApp
 	Permissions        []string
 	AllowNotifications bool
+	AllowStats         bool
 }
 
 type AuthorizationPreview struct {
@@ -66,6 +68,8 @@ type AuthorizationPreview struct {
 	NotificationsAvailable   bool              `json:"notifications_available"`
 	AllowNotifications       bool              `json:"allow_notifications"`
 	UserNotificationsEnabled bool              `json:"user_notifications_enabled"`
+	StatsAvailable           bool              `json:"stats_available"`
+	AllowStats               bool              `json:"allow_stats"`
 	AlreadyAuthorized        bool              `json:"already_authorized"`
 }
 
@@ -126,6 +130,14 @@ func PreviewAuthorization(
 	}
 	notificationsAvailable := AppCanSendNotifications(app)
 	allowNotifications := existing != nil && existing.AllowNotifications
+	statsAvailable := false
+	if AppCanWriteStats(app) {
+		statsAvailable, err = AppHasStats(ctx, app.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	allowStats := statsAvailable && existing != nil && existing.AllowStats
 
 	usr, userErr := usersvc.GetUserByID(ctx, userID)
 	if userErr != nil {
@@ -149,6 +161,9 @@ func PreviewAuthorization(
 		if alreadyAuthorized && notificationsAvailable && !allowNotifications {
 			alreadyAuthorized = false
 		}
+		if alreadyAuthorized && statsAvailable && !allowStats {
+			alreadyAuthorized = false
+		}
 	}
 
 	request := &ConsentRequest{
@@ -160,6 +175,7 @@ func PreviewAuthorization(
 		State:               params.State,
 		Permissions:         permissions,
 		AllowNotifications:  allowNotifications,
+		AllowStats:          allowStats,
 		CodeChallenge:       params.CodeChallenge,
 		CreatedAt:           time.Now(),
 	}
@@ -177,6 +193,8 @@ func PreviewAuthorization(
 		NotificationsAvailable:   notificationsAvailable,
 		AllowNotifications:       allowNotifications,
 		UserNotificationsEnabled: userNotificationsEnabled,
+		StatsAvailable:           statsAvailable,
+		AllowStats:               allowStats,
 		AlreadyAuthorized:        alreadyAuthorized,
 	}, nil
 }
@@ -186,13 +204,15 @@ func PreviewAuthorization(
 // ---------------------------------------------------------------------------
 
 // ApproveAuthorization 处理同意/拒绝并返回客户端回调地址；授予应用登记的全部可授予权限。
-// allowNotifications 为用户本次是否允许应用发送通知；为 nil 时沿用预览时记录的默认值。
+// allowNotifications 为用户本次是否允许应用发送通知；allowStats 为是否允许更新统计数据；
+// 为 nil 时沿用预览时记录的默认值。
 func ApproveAuthorization(
 	ctx context.Context,
 	userID int64,
 	requestID string,
 	approve bool,
 	allowNotifications *bool,
+	allowStats *bool,
 ) (*AuthorizationResult, *errs.Error) {
 	request, err := TakeConsentRequest(ctx, requestID)
 	if err != nil {
@@ -250,7 +270,13 @@ func ApproveAuthorization(
 	}
 	allowed = allowed && AppCanSendNotifications(app)
 
-	code, err := createAuthorizationAndCode(ctx, request, granted, allowed)
+	allowedStats := request.AllowStats
+	if allowStats != nil {
+		allowedStats = *allowStats
+	}
+	allowedStats = allowedStats && AppCanWriteStats(app)
+
+	code, err := createAuthorizationAndCode(ctx, request, granted, allowed, allowedStats)
 	if err != nil {
 		return nil, err
 	}
@@ -268,6 +294,7 @@ func ApproveAuthorization(
 		App:                app,
 		Permissions:        granted,
 		AllowNotifications: allowed,
+		AllowStats:         allowedStats,
 	}, nil
 }
 
@@ -277,12 +304,13 @@ func createAuthorizationAndCode(
 	request *ConsentRequest,
 	permissions []string,
 	allowNotifications bool,
+	allowStats bool,
 ) (string, *errs.Error) {
 	if permissions == nil {
 		permissions = []string{}
 	}
 
-	authID, err := upsertAuthorization(ctx, request.UserID, request.AppID, permissions, allowNotifications)
+	authID, err := upsertAuthorization(ctx, request.UserID, request.AppID, permissions, allowNotifications, allowStats)
 	if err != nil {
 		return "", err
 	}

@@ -64,6 +64,7 @@ type OAuthAuthorization struct {
 	AppID              int64         `json:"app_id" db:"app_id"`
 	Permissions        []string      `json:"permissions" db:"permissions"`                 // 用户授予应用的权限值
 	AllowNotifications bool          `json:"allow_notifications" db:"allow_notifications"` // 是否允许应用发送通知
+	AllowStats         bool          `json:"allow_stats" db:"allow_stats"`                 // 是否允许应用更新统计数据
 	Status             AppAuthStatus `json:"status" db:"status"`
 	CreatedAt          time.Time     `json:"created_at" db:"created_at"`
 	UpdatedAt          time.Time     `json:"updated_at" db:"updated_at"`

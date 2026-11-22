@@ -36,6 +36,8 @@ type DevicePreview struct {
 	NotificationsAvailable   bool                        `json:"notifications_available"`
 	AllowNotifications       bool                        `json:"allow_notifications"`
 	UserNotificationsEnabled bool                        `json:"user_notifications_enabled"`
+	StatsAvailable           bool                        `json:"stats_available"`
+	AllowStats               bool                        `json:"allow_stats"`
 	Status                   model.OAuthDeviceCodeStatus `json:"status"`
 	ExpiresAt                time.Time                   `json:"expires_at"`
 }
@@ -169,6 +171,14 @@ func GetDeviceAuthorization(
 		return nil, errs.NotFoundError().AppendDetails("用户不存在")
 	}
 
+	statsAvailable := false
+	if AppCanWriteStats(app) {
+		statsAvailable, err = AppHasStats(ctx, app.ID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	return &DevicePreview{
 		App:                      handling.AppJSON(app),
 		UserCode:                 record.UserCode,
@@ -176,6 +186,8 @@ func GetDeviceAuthorization(
 		NotificationsAvailable:   AppCanSendNotifications(app),
 		AllowNotifications:       existing != nil && existing.AllowNotifications,
 		UserNotificationsEnabled: usr.AppNotificationsEnabled,
+		StatsAvailable:           statsAvailable,
+		AllowStats:               statsAvailable && existing != nil && existing.AllowStats,
 		Status:                   record.Status,
 		ExpiresAt:                time.UnixMilli(record.ExpiresAt),
 	}, nil
@@ -187,16 +199,19 @@ type DeviceAuthorizationResult struct {
 	App                *model.OAuthApp
 	Permissions        []string
 	AllowNotifications bool
+	AllowStats         bool
 }
 
 // DecideDeviceAuthorization 通过 Lua 脚本原子更新状态，只允许从 pending 迁移；授予应用登记的全部可授予权限。
-// allowNotifications 为用户本次是否允许应用发送通知；为 nil 时沿用已有授权中的设置。
+// allowNotifications 为用户本次是否允许应用发送通知；allowStats 为是否允许更新统计数据；
+// 为 nil 时沿用已有授权中的设置。
 func DecideDeviceAuthorization(
 	ctx context.Context,
 	userID int64,
 	userCode string,
 	approve bool,
 	allowNotifications *bool,
+	allowStats *bool,
 ) (*DeviceAuthorizationResult, *errs.Error) {
 	normalized := NormalizeUserCode(userCode)
 	if normalized == "" {
@@ -246,22 +261,28 @@ func DecideDeviceAuthorization(
 	}
 	granted := GrantedPermissions(infos)
 
-	// 允许通知：已有授权设置作为默认值，请求显式给出时以请求为准；应用无密钥时强制关闭。
+	// 允许通知/统计：已有授权设置作为默认值，请求显式给出时以请求为准；应用无密钥时强制关闭。
 	allowed := false
+	allowedStats := false
 	existing, err := getAuthorizationByUserApp(ctx, userID, app.ID)
 	if err != nil {
 		return nil, err
 	}
 	if existing != nil {
 		allowed = existing.AllowNotifications
+		allowedStats = existing.AllowStats
 	}
 	if allowNotifications != nil {
 		allowed = *allowNotifications
 	}
 	allowed = allowed && AppCanSendNotifications(app)
+	if allowStats != nil {
+		allowedStats = *allowStats
+	}
+	allowedStats = allowedStats && AppCanWriteStats(app)
 
 	// 先写授权记录再更新设备码状态；状态更新失败最多留下一条多余授权，不会越权。
-	authID, err := upsertAuthorization(ctx, userID, record.AppID, granted, allowed)
+	authID, err := upsertAuthorization(ctx, userID, record.AppID, granted, allowed, allowedStats)
 	if err != nil {
 		return nil, err
 	}
@@ -278,6 +299,7 @@ func DecideDeviceAuthorization(
 		App:                app,
 		Permissions:        granted,
 		AllowNotifications: allowed,
+		AllowStats:         allowedStats,
 	}, nil
 }
 

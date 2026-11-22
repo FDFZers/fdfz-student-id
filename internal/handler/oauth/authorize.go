@@ -34,6 +34,7 @@ type authorizeDecisionRequest struct {
 	RequestID          string `json:"request_id"`
 	Approve            *bool  `json:"approve"`
 	AllowNotifications *bool  `json:"allow_notifications"` // 可选，缺省沿用预览页的默认值
+	AllowStats         *bool  `json:"allow_stats"`         // 可选，缺省沿用预览页的默认值
 }
 
 // authorizeDecisionHandler 处理用户的同意/拒绝操作，返回客户端回调地址。
@@ -52,7 +53,7 @@ func authorizeDecisionHandler(c *gin.Context) *errs.Error {
 	claims := handling.MustGetClaims(c)
 
 	result, err := oauthsvc.ApproveAuthorization(
-		c.Request.Context(), claims.UserID, req.RequestID, *req.Approve, req.AllowNotifications,
+		c.Request.Context(), claims.UserID, req.RequestID, *req.Approve, req.AllowNotifications, req.AllowStats,
 	)
 	if err != nil {
 		return err

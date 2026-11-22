@@ -1,12 +1,9 @@
 package app
 
 import (
-	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/middleware"
-	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
 	"fdfz-student-id/internal/util/handling"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -31,6 +28,13 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	group.PUT("/:appID/icon", middleware.RequireToken(), middleware.LimitSize(5<<20), handling.Wrap("OAuth 应用图标设置失败", setIconHandler))
 	group.DELETE("/:appID/icon", middleware.RequireToken(), handling.Wrap("OAuth 应用图标删除失败", deleteIconHandler))
 
+	// 统计定义：配置资源，复用应用管理的权限与所有者校验。
+	group.GET("/:appID/stats", middleware.RequireToken(), handling.Wrap("统计定义获取失败", listStatDefinitionsHandler))
+	group.POST("/:appID/stats", middleware.RequireToken(), handling.Wrap("统计定义创建失败", createStatDefinitionHandler))
+	group.PUT("/:appID/stats/order", middleware.RequireToken(), handling.Wrap("统计定义排序失败", reorderStatDefinitionsHandler))
+	group.PATCH("/:appID/stats/:statID", middleware.RequireToken(), handling.Wrap("统计定义修改失败", updateStatDefinitionHandler))
+	group.DELETE("/:appID/stats/:statID", middleware.RequireToken(), handling.Wrap("统计定义删除失败", deleteStatDefinitionHandler))
+
 	// 用户授权管理：查看/撤销自己授予应用的权限；oauths.* 可管理他人。
 	// internal 组已拒绝 OAuth 令牌，stepup 令牌由处理器内的权限检查拒绝。
 	group.GET("/authorizations", middleware.RequireToken(), handling.Wrap("授权列表获取失败", listAuthorizationsHandler))
@@ -39,34 +43,4 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 
 	// 图标需要出现在 OAuth 授权页等公开页面，走无需令牌的对外接口。
 	api.GET("/app/:appID/icon", handling.Wrap("OAuth 应用图标获取失败", getIconHandler))
-}
-
-// managedApp 解析路径中的 appID 并校验应用管理权限。
-func managedApp(c *gin.Context, write bool) (*model.OAuthApp, *errs.Error) {
-	claims := handling.MustGetClaims(c)
-
-	var isGlobal, hasOwnedPermission bool
-	if write {
-		isGlobal = handling.IsGlobalAppAdmin(claims)
-		hasOwnedPermission = permsvc.HasPermission(claims, permsvc.PermAppUpdate)
-	} else {
-		isGlobal = handling.IsGlobalAppReader(claims)
-		hasOwnedPermission = permsvc.HasPermission(claims, permsvc.PermAppRead)
-	}
-	if !isGlobal && !hasOwnedPermission {
-		return nil, errs.PermissionDeniedError().AppendDetails("权限不足").Seal()
-	}
-
-	a, err := handling.ResolveApp(c)
-	if err != nil {
-		return nil, err
-	}
-	if !isGlobal && a.OwnerUserID != claims.UserID {
-		return nil, errs.PermissionDeniedError().AppendDetails("权限不足").Seal()
-	}
-	return a, nil
-}
-
-func respondApp(c *gin.Context, a *model.OAuthApp) {
-	c.JSON(http.StatusOK, handling.AppJSON(a))
 }

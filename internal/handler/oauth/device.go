@@ -53,6 +53,7 @@ type deviceApproveRequest struct {
 	UserCode           string `json:"user_code"`
 	Approve            *bool  `json:"approve"`
 	AllowNotifications *bool  `json:"allow_notifications"` // 缺省沿用已有授权的设置
+	AllowStats         *bool  `json:"allow_stats"`         // 缺省沿用已有授权的设置
 }
 
 func deviceApproveHandler(c *gin.Context) *errs.Error {
@@ -70,7 +71,7 @@ func deviceApproveHandler(c *gin.Context) *errs.Error {
 	claims := handling.MustGetClaims(c)
 
 	result, err := oauthsvc.DecideDeviceAuthorization(
-		c.Request.Context(), claims.UserID, req.UserCode, *req.Approve, req.AllowNotifications,
+		c.Request.Context(), claims.UserID, req.UserCode, *req.Approve, req.AllowNotifications, req.AllowStats,
 	)
 	if err != nil {
 		return err

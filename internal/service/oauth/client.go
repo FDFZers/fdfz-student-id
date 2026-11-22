@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"fdfz-student-id/internal/db"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
 	appsvc "fdfz-student-id/internal/service/app"
@@ -53,13 +54,37 @@ func verifyClientSecret(app *model.OAuthApp, secret string) bool {
 	return subtle.ConstantTimeCompare([]byte(sum), []byte(app.SecretHash.String)) == 1
 }
 
-// AppCanSendNotifications 返回应用是否具备发送通知的能力。
-// 通知发送接口只接受客户端密钥认证，设备流客户端同样可以持有密钥。
-func AppCanSendNotifications(app *model.OAuthApp) bool {
+// AppCanUseSecret 返回应用是否具备使用客户端密钥认证的基础能力（有效、未停用、持有密钥）。
+func AppCanUseSecret(app *model.OAuthApp) bool {
 	return app != nil &&
 		app.Status == model.AppStatusActive &&
 		app.SecretHash.Valid &&
 		app.SecretHash.String != ""
+}
+
+// AppCanSendNotifications 返回应用是否具备发送通知的能力。
+// 通知发送接口只接受客户端密钥认证，设备流客户端同样可以持有密钥。
+func AppCanSendNotifications(app *model.OAuthApp) bool {
+	return AppCanUseSecret(app)
+}
+
+// AppCanWriteStats 返回应用是否具备写入统计数据的能力；与通知一致，只要求有效密钥。
+func AppCanWriteStats(app *model.OAuthApp) bool {
+	return AppCanUseSecret(app)
+}
+
+// AppHasStats 返回应用当前是否存在可写入的统计项；仅用于授权页决定是否展示统计授权开关。
+func AppHasStats(ctx context.Context, appID int64) (bool, *errs.Error) {
+	var exists bool
+	err := db.R.QueryRow(ctx, `
+SELECT EXISTS (
+    SELECT 1 FROM stat_definitions
+    WHERE app_id = $1 AND status = 'active' AND deleted_at IS NULL
+)`, appID).Scan(&exists)
+	if err != nil {
+		return false, errs.CreatePGError(err, "统计数据", "Failed to check app stats")
+	}
+	return exists, nil
 }
 
 // AuthenticateClientWithSecret 强制校验客户端密钥，用于只接受服务端调用的接口。
@@ -76,7 +101,7 @@ func AuthenticateClientWithSecret(
 	if err != nil {
 		return nil, err
 	}
-	if !AppCanSendNotifications(app) || !verifyClientSecret(app, clientSecret) {
+	if !AppCanUseSecret(app) || !verifyClientSecret(app, clientSecret) {
 		return nil, errs.InvalidTokenError().AppendDetails("客户端认证失败").Seal()
 	}
 	return app, nil

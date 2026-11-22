@@ -106,3 +106,12 @@ const (
 	PermNotificationsSend = "student_id:notifications.send"
 	PermNotificationsRead = "student_id:notifications.read"
 )
+
+// 统计数据
+const (
+	PermUserStatsRead  = "student_id:user.stats.read"
+	PermUserStatsWrite = "student_id:user.stats.write"
+
+	PermUsersStatsReadAllowed = "student_id:users.stats.read.allowed"
+	PermUsersStatsRead        = "student_id:users.stats.read"
+)
