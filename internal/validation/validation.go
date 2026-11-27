@@ -73,7 +73,40 @@ func containsNUL(s string) bool {
 	return strings.IndexByte(s, 0) >= 0
 }
 
-// ValidateUsername 校验用户名格式；为空时视为未提供。
+// reservedUsernameWords 是用户名中禁止出现的保留词；按非字母字符分词后做整词匹配，
+// 因此 admin1、fdfz_alice 会被拦截，adminfan、fdfzfan 不会。
+var reservedUsernameWords = map[string]struct{}{
+	"master": {}, "admin": {}, "administrator": {}, "superadmin": {}, "sysadmin": {},
+	"operator": {}, "staff": {}, "official": {}, "system": {}, "root": {},
+	"fdfz": {}, "ffhub": {}, "fdfzers": {},
+	"fdfzadmin": {}, "ffhubadmin": {}, "studentid": {},
+	"teacher": {}, "student": {},
+	// 等：常见管理身份
+	"support": {}, "service": {}, "help": {}, "moderator": {},
+	"webmaster": {}, "security": {}, "manager": {},
+}
+
+// IsReservedUsername 判断用户名是否包含系统保留词；大小写不敏感，按非字母字符分词后整词匹配。
+func IsReservedUsername(username string) bool {
+	for _, word := range strings.FieldsFunc(strings.ToLower(username), func(r rune) bool {
+		return r < 'a' || r > 'z'
+	}) {
+		if _, reserved := reservedUsernameWords[word]; reserved {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateReservedUsername 校验用户名不包含系统保留词；仅管理员设置或修改用户名时可绕过。
+func ValidateReservedUsername(username string) *errs.Error {
+	if IsReservedUsername(username) {
+		return errs.BadRequestError().AppendDetails("该用户名为系统保留名称，请更换")
+	}
+	return nil
+}
+
+// ValidateUsername 校验用户名格式；不要求包含字母或数字，供登录等读取已有用户名的场景使用。
 func ValidateUsername(username string) *errs.Error {
 	if username == "" {
 		return errs.BadRequestError().AppendDetails("未提供用户名")
@@ -84,6 +117,24 @@ func ValidateUsername(username string) *errs.Error {
 		return errs.BadRequestError().AppendDetails("用户名格式错误")
 	}
 	return nil
+}
+
+// ValidateNewUsername 校验可设置的用户名：在格式校验之外要求至少包含一个字母或数字，拒绝纯下划线/连字符。
+func ValidateNewUsername(username string) *errs.Error {
+	if err := ValidateUsername(username); err != nil {
+		return err
+	}
+	if !containsUsernameAlnum(username) {
+		return errs.BadRequestError().AppendDetails("用户名必须包含字母或数字")
+	}
+	return nil
+}
+
+// containsUsernameAlnum 判断用户名是否至少包含一个 ASCII 字母或数字。
+func containsUsernameAlnum(username string) bool {
+	return strings.ContainsFunc(username, func(r rune) bool {
+		return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
+	})
 }
 
 // ValidateNickname 校验昵称格式；为空时视为未提供。

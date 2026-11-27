@@ -21,17 +21,21 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	a.PATCH("/profile", middleware.RequireToken(), httpx.Wrap("用户信息修改失败", updateUserProfileHandler))
 	a.PATCH("/profile/id/:id", middleware.RequireToken(), httpx.Wrap("用户信息修改失败", updateUserProfileHandler))
 
+	// 曾用用户名：读取自己需 user.username.read.history（可被 OAuth 应用申请），读取他人需 users.username.read.history
+	a.GET("/username/history", middleware.RequirePermission(permsvc.PermUserUsernameHistoryRead), httpx.Wrap("曾用用户名获取失败", getUsernameHistoryHandler))
+	a.GET("/username/history/:id", middleware.RequirePermission(permsvc.PermUsersUsernameHistoryRead), httpx.Wrap("曾用用户名获取失败", getUsernameHistoryHandler))
+
 	a.GET("/avatar", middleware.RequireToken(), httpx.Wrap("头像获取失败", getAvatarHandler))
 	a.GET("/avatar/:id", middleware.RequireToken(), httpx.Wrap("头像获取失败", getAvatarHandler))
 
 	a.GET("/banner", middleware.RequireToken(), httpx.Wrap("背景图获取失败", getBannerHandler))
 	a.GET("/banner/:id", middleware.RequireToken(), httpx.Wrap("背景图获取失败", getBannerHandler))
 
-	a.PUT("/avatar", middleware.RequireToken(), middleware.LimitSize(5<<20), httpx.Wrap("头像设置失败", setAvatarHandler))
-	a.PUT("/avatar/:id", middleware.RequireToken(), middleware.LimitSize(5<<20), httpx.Wrap("头像设置失败", setAvatarHandler))
+	a.PUT("/avatar", middleware.RequireToken(), middleware.LimitSize(maxProfileImageBytes), httpx.Wrap("头像设置失败", setAvatarHandler))
+	a.PUT("/avatar/:id", middleware.RequireToken(), middleware.LimitSize(maxProfileImageBytes), httpx.Wrap("头像设置失败", setAvatarHandler))
 
-	a.PUT("/banner", middleware.RequireToken(), middleware.LimitSize(5<<20), httpx.Wrap("背景图设置失败", setBannerHandler))
-	a.PUT("/banner/:id", middleware.RequireToken(), middleware.LimitSize(5<<20), httpx.Wrap("背景图设置失败", setBannerHandler))
+	a.PUT("/banner", middleware.RequireToken(), middleware.LimitSize(maxProfileImageBytes), httpx.Wrap("背景图设置失败", setBannerHandler))
+	a.PUT("/banner/:id", middleware.RequireToken(), middleware.LimitSize(maxProfileImageBytes), httpx.Wrap("背景图设置失败", setBannerHandler))
 
 	a.DELETE("/avatar", middleware.RequireToken(), httpx.Wrap("头像删除失败", deleteAvatarHandler))
 	a.DELETE("/avatar/:id", middleware.RequireToken(), httpx.Wrap("头像删除失败", deleteAvatarHandler))

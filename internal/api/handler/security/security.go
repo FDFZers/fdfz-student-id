@@ -57,6 +57,10 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	group.POST("/qq/verify", middleware.RequireStepupToken(), httpx.Wrap("QQ 绑定失败", qqBindVerifyHandler))
 	group.DELETE("/qq", middleware.RequireStepupToken(), httpx.Wrap("QQ 解绑失败", qqUnbindHandler))
 
+	// 用户名修改：查询配额只要求访问令牌，修改要求提权令牌；任意 365 天内最多 2 次
+	group.GET("/username", middleware.RequireToken(), httpx.Wrap("用户名修改状态获取失败", getUsernameChangeStatusHandler))
+	group.PUT("/username", middleware.RequireStepupToken(), httpx.Wrap("用户名修改失败", changeUsernameHandler))
+
 	// 修改密码、注销账号与管理员删除用户
 	group.POST("/password/change", middleware.RequireStepupToken(), httpx.Wrap("修改密码失败", changePasswordHandler))
 	group.PUT("/password/reset/:id", middleware.RequirePermission(permsvc.PermUsersPasswordWrite), httpx.Wrap("密码重置失败", resetUserPasswordHandler))

@@ -25,7 +25,7 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	group.PATCH("/:appID", middleware.RequireToken(), httpx.Wrap("OAuth 应用修改失败", updateAppHandler))
 	group.POST("/:appID/secret/rotate", middleware.RequireToken(), httpx.Wrap("OAuth 应用密钥重置失败", rotateSecretHandler))
 	group.DELETE("/:appID/secret", middleware.RequireToken(), httpx.Wrap("OAuth 应用密钥删除失败", deleteSecretHandler))
-	group.PUT("/:appID/icon", middleware.RequireToken(), middleware.LimitSize(5<<20), httpx.Wrap("OAuth 应用图标设置失败", setIconHandler))
+	group.PUT("/:appID/icon", middleware.RequireToken(), middleware.LimitSize(maxAppIconBytes), httpx.Wrap("OAuth 应用图标设置失败", setIconHandler))
 	group.DELETE("/:appID/icon", middleware.RequireToken(), httpx.Wrap("OAuth 应用图标删除失败", deleteIconHandler))
 
 	// 统计定义：配置资源，复用应用管理的权限与所有者校验。

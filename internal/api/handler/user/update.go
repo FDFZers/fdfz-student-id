@@ -26,7 +26,8 @@ func (r *updateVisibilitiesReq) empty() bool {
 }
 
 // updateProfileReq 用户资料修改请求；所有字段均为指针，nil 表示不修改。
-// 其中 username/real_name/school/student_num 只能由有 users.* 权限的管理方修改，用户本人不能修改。
+// 其中 username 需 users.profile.update.username，real_name/school/student_num 需 users.profile.update.identity；
+// 用户自行改名走安全域接口。
 type updateProfileReq struct {
 	Nickname     *string                `json:"nickname"`
 	Signature    *string                `json:"signature"`
@@ -90,7 +91,7 @@ func updateUserProfileHandler(c *gin.Context) *errs.Error {
 		SelfPerm  string
 		OtherPerm string
 	}{
-		{"username", req.Username != nil, "", permsvc.PermUsersProfileUpdateBasic},
+		{"username", req.Username != nil, "", permsvc.PermUsersProfileUpdateUsername},
 		{"nickname", req.Nickname != nil, permsvc.PermUserProfileUpdateBasic, permsvc.PermUsersProfileUpdateBasic},
 		{"signature", req.Signature != nil, permsvc.PermUserProfileUpdateAbout, permsvc.PermUsersProfileUpdateAbout},
 		{"bio", req.Bio != nil, permsvc.PermUserProfileUpdateAbout, permsvc.PermUsersProfileUpdateAbout},
@@ -159,7 +160,7 @@ func updateUserProfileHandler(c *gin.Context) *errs.Error {
 	// 身份类字段改动需要校验；用户名/真名/学校沿用原值时跳过重复校验
 
 	if req.Username != nil && *req.Username != target.Username {
-		if err := validation.ValidateUsername(*req.Username); err != nil {
+		if err := validation.ValidateNewUsername(*req.Username); err != nil {
 			return err
 		}
 		target.Username = *req.Username

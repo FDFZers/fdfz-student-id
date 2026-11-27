@@ -41,7 +41,7 @@ func createUserHandler(c *gin.Context) *errs.Error {
 
 	// 校验字段格式与身份/学号组合
 
-	if err := validation.ValidateUsername(req.Username); err != nil {
+	if err := validation.ValidateNewUsername(req.Username); err != nil {
 		return err
 	}
 	if req.Nickname != "" && req.Nickname != req.Username {

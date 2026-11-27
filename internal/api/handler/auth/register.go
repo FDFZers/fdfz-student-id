@@ -66,7 +66,10 @@ func createRegisterHandler(c *gin.Context) *errs.Error {
 		studentNum = null.StringFrom(req.StudentNum)
 	}
 
-	if err := validation.ValidateUsername(req.Username); err != nil {
+	if err := validation.ValidateNewUsername(req.Username); err != nil {
+		return err
+	}
+	if err := validation.ValidateReservedUsername(req.Username); err != nil {
 		return err
 	}
 	if req.Nickname != "" && req.Nickname != req.Username {
@@ -118,7 +121,7 @@ func createRegisterHandler(c *gin.Context) *errs.Error {
 	}
 
 	// 上传佐证图片，失败时回滚删除注册申请
-	if err := filestoresvc.UploadFile(fileHeader, &filestoresvc.StoreFileReq{
+	if err := filestoresvc.UploadFile(c.Request.Context(), fileHeader, &filestoresvc.StoreFileReq{
 		Slug:        "/student_id/proof_images/" + r.ID.String(),
 		FileName:    r.ID.String() + extension,
 		ContentType: null.StringFrom(mimeType),

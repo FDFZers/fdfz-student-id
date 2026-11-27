@@ -50,3 +50,15 @@ func ImageExtension(mimeType string) string {
 		return ""
 	}
 }
+
+// ValidateImageContentType 校验客户端声明的图片 MIME 是否在白名单内，并返回固定扩展名。
+func ValidateImageContentType(contentType string) (string, *errs.Error) {
+	if _, ok := imageMIMETypes[contentType]; !ok {
+		return "", errs.UnsupportedMediaTypeError().AppendDetails("文件类型不受支持")
+	}
+	extension := ImageExtension(contentType)
+	if extension == "" {
+		return "", errs.UnsupportedMediaTypeError().AppendDetails("文件类型不受支持")
+	}
+	return extension, nil
+}

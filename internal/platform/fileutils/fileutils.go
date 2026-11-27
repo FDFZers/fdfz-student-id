@@ -1,6 +1,8 @@
 package fileutils
 
 import (
+	"crypto/sha512"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -74,4 +76,13 @@ func MoveFile(src, dst string) error {
 		}
 	}
 	return nil
+}
+
+// ValidSHA512 判断字符串是否为 SHA-512 的十六进制表示（128 个十六进制字符）。
+func ValidSHA512(sum string) bool {
+	if len(sum) != sha512.Size*2 {
+		return false
+	}
+	_, err := hex.DecodeString(sum)
+	return err == nil
 }

@@ -89,7 +89,7 @@ func deleteUserProfileImages(ctx context.Context, userID int64) {
 		fmt.Sprintf("/student_id/avatars/%d", userID),
 		fmt.Sprintf("/student_id/banners/%d", userID),
 	} {
-		if err := filestoresvc.DeleteFile(slug); err != nil && err.HTTPCode != http.StatusNotFound {
+		if err := filestoresvc.DeleteFile(ctx, slug); err != nil && err.HTTPCode != http.StatusNotFound {
 			slog.Warn("Failed to delete profile image for deleted user",
 				"user_id", userID, "slug", slug, "error", err.Info.Error)
 		}

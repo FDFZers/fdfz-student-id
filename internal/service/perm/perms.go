@@ -33,9 +33,13 @@ const (
 	PermUsersProfileReadAbout           = "student_id:users.profile.read.about"
 	PermUsersProfileReadVisibilities    = "student_id:users.profile.read.visibilities"
 	PermUsersProfileUpdateBasic         = "student_id:users.profile.update.basic"
+	PermUsersProfileUpdateUsername      = "student_id:users.profile.update.username"
 	PermUsersProfileUpdateIdentity      = "student_id:users.profile.update.identity"
 	PermUsersProfileUpdateAbout         = "student_id:users.profile.update.about"
 	PermUsersProfileUpdateVisibilities  = "student_id:users.profile.update.visibilities"
+
+	PermUserUsernameHistoryRead  = "student_id:user.username.read.history"
+	PermUsersUsernameHistoryRead = "student_id:users.username.read.history"
 )
 
 // 用户封禁

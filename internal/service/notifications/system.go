@@ -8,6 +8,7 @@ import (
 	"github.com/guregu/null/v6"
 
 	"fdfz-student-id/internal/model"
+	usersvc "fdfz-student-id/internal/service/user"
 )
 
 func EscapeMarkdown(value string) string {
@@ -164,6 +165,14 @@ func NewTwoFactorDisabledMessage() Message {
 	return newSecurityMessage("shield-off", "登录二次验证已关闭", "你的账号已关闭登录二次验证", fmt.Sprintf(
 		"- **操作时间**：%s (GMT+8)\n\n- **登录二次验证**：已关闭\n\n关闭后登录只需密码；修改密码、绑定方式与会话管理等敏感操作仍要求二次验证。\n\n> 如非本人操作，请立即检查账号安全。",
 		BeijingTime(),
+	))
+}
+
+func NewUsernameChangedMessage(oldUsername, newUsername string, remaining int) Message {
+	return newSecurityMessage("user-pen", "用户名已修改", "你的账号用户名已修改", fmt.Sprintf(
+		"- **修改时间**：%s (GMT+8)\n\n- **原用户名**：%s\n- **新用户名**：%s\n- **剩余修改次数**：%d 次\n\n一年内最多修改 %d 次用户名。如非本人操作，请立即检查账号安全。",
+		BeijingTime(), EscapeMarkdown(oldUsername), EscapeMarkdown(newUsername),
+		remaining, usersvc.UsernameChangeLimit,
 	))
 }
 

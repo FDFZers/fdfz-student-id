@@ -36,7 +36,7 @@ func deleteAppHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	if err := filestoresvc.DeleteFile(appIconSlug(deleted.ID)); err != nil && err.HTTPCode != http.StatusNotFound {
+	if err := filestoresvc.DeleteFile(c.Request.Context(), appIconSlug(deleted.ID)); err != nil && err.HTTPCode != http.StatusNotFound {
 		slog.Warn("Failed to delete app icon file",
 			"app_id", deleted.ID, "slug", appIconSlug(deleted.ID), "error", err.Info.Error)
 	}

@@ -129,6 +129,11 @@ func NotFoundError() *Error {
 	return CreateError(http.StatusNotFound, "not_found")
 }
 
+// UploadRequiredError 返回 400 upload_required，表示内容尚未上传到 filestore，需要客户端上传文件。
+func UploadRequiredError() *Error {
+	return CreateError(http.StatusBadRequest, "upload_required")
+}
+
 // ConflictError 返回 409 conflict，表示唯一约束或状态冲突。
 func ConflictError() *Error {
 	return CreateError(http.StatusConflict, "conflict")
