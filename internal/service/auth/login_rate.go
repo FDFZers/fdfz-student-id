@@ -3,14 +3,15 @@ package auth
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	usersvc "fdfz-student-id/internal/service/user"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/redis/go-redis/v9"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
+	usersvc "fdfz-student-id/internal/service/user"
 )
 
 // 登录失败次数限制：账号维度严格，IP 维度只做兜底，因为校园网大量用户共享出口 IP。

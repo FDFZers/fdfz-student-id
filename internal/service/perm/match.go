@@ -1,9 +1,10 @@
 package perm
 
 import (
-	"fdfz-student-id/internal/model"
 	"sort"
 	"strings"
+
+	"fdfz-student-id/internal/model"
 )
 
 // 以下 contains 系列辅助函数用于在已按升序排列的 ID 切片中查找。

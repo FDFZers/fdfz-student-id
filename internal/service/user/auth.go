@@ -3,12 +3,13 @@ package user
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // ---------------------------------------------------------------------------
@@ -163,15 +164,15 @@ func SetUserPasswordAndClearResetRequired(ctx context.Context, userID int64, pas
 // 获取 TOTP
 // ---------------------------------------------------------------------------
 
-// getUserTotpSQL 查询用户的 TOTP 密钥。
-const getUserTotpSQL = `
+// getUserTOTPSQL 查询用户的 TOTP 密钥。
+const getUserTOTPSQL = `
 SELECT user_id, secret, updated_at FROM user_totp WHERE user_id = $1
 `
 
 // GetUserTOTP 查询用户的 TOTP 密钥；未绑定过 TOTP 时返回 nil，不返回错误。
 func GetUserTOTP(ctx context.Context, userID int64) (*model.UserTOTP, *errs.Error) {
 	var t model.UserTOTP
-	err := db.R.QueryRow(ctx, getUserTotpSQL, userID).
+	err := db.R.QueryRow(ctx, getUserTOTPSQL, userID).
 		Scan(&t.UserID, &t.Secret, &t.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -186,8 +187,8 @@ func GetUserTOTP(ctx context.Context, userID int64) (*model.UserTOTP, *errs.Erro
 // 设置 TOTP
 // ---------------------------------------------------------------------------
 
-// upsertUserTotpSQL 按 user_id 插入或覆盖 TOTP 密钥。
-const upsertUserTotpSQL = `
+// upsertUserTOTPSQL 按 user_id 插入或覆盖 TOTP 密钥。
+const upsertUserTOTPSQL = `
 INSERT INTO user_totp (user_id, secret)
 VALUES ($1, $2)
 ON CONFLICT (user_id)
@@ -195,9 +196,9 @@ DO UPDATE SET secret = EXCLUDED.secret
 RETURNING updated_at
 `
 
-// UpsertUserTotp 写入或覆盖用户 TOTP 密钥，并回填更新时间。
-func UpsertUserTotp(ctx context.Context, t *model.UserTOTP) *errs.Error {
-	err := db.R.Pool.QueryRow(ctx, upsertUserTotpSQL, t.UserID, t.Secret).
+// UpsertUserTOTP 写入或覆盖用户 TOTP 密钥，并回填更新时间。
+func UpsertUserTOTP(ctx context.Context, t *model.UserTOTP) *errs.Error {
+	err := db.R.Pool.QueryRow(ctx, upsertUserTOTPSQL, t.UserID, t.Secret).
 		Scan(&t.UpdatedAt)
 	if err != nil {
 		return errs.CreatePGError(err, "TOTP", "Failed to upsert user TOTP").
@@ -210,14 +211,14 @@ func UpsertUserTotp(ctx context.Context, t *model.UserTOTP) *errs.Error {
 // 删除 TOTP
 // ---------------------------------------------------------------------------
 
-// deleteUserTotpSQL 删除用户的 TOTP 密钥记录。
-const deleteUserTotpSQL = `
+// deleteUserTOTPSQL 删除用户的 TOTP 密钥记录。
+const deleteUserTOTPSQL = `
 DELETE FROM user_totp WHERE user_id = $1
 `
 
-// DeleteUserTotp 删除用户 TOTP 密钥；未绑定过 TOTP 时删除 0 行也视为成功（幂等）。
-func DeleteUserTotp(ctx context.Context, userID int64) *errs.Error {
-	if _, err := db.R.Pool.Exec(ctx, deleteUserTotpSQL, userID); err != nil {
+// DeleteUserTOTP 删除用户 TOTP 密钥；未绑定过 TOTP 时删除 0 行也视为成功（幂等）。
+func DeleteUserTOTP(ctx context.Context, userID int64) *errs.Error {
+	if _, err := db.R.Pool.Exec(ctx, deleteUserTOTPSQL, userID); err != nil {
 		return errs.CreatePGError(err, "TOTP", "Failed to delete user TOTP").
 			AppendDetails("TOTP 删除失败")
 	}

@@ -3,13 +3,13 @@ package userperm
 import (
 	"context"
 	"errors"
-	searchsvc "fdfz-student-id/internal/service/search"
-
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
 
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	searchsvc "fdfz-student-id/internal/service/search"
 )
 
 // 用户组列表的分页限制。

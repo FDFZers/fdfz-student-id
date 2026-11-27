@@ -18,7 +18,7 @@ type ErrorInfo struct {
 	Details []string `json:"details,omitempty"`
 }
 
-// Error 是对外返回的错误对象。sealed 为 true 时，handling.Wrap 不会再自动追加端点级文案。
+// Error 是对外返回的错误对象。sealed 为 true 时，httpx.Wrap 不会再自动追加端点级文案。
 type Error struct {
 	HTTPCode int
 	Info     ErrorInfo

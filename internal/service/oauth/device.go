@@ -6,14 +6,13 @@ import (
 	"strings"
 	"time"
 
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
 	appsvc "fdfz-student-id/internal/service/app"
 	usersvc "fdfz-student-id/internal/service/user"
-	"fdfz-student-id/internal/util/crypto"
-	"fdfz-student-id/internal/util/handling"
 )
 
 const (
@@ -30,7 +29,7 @@ type DeviceAuthorization struct {
 }
 
 type DevicePreview struct {
-	App                      *handling.AppInfo           `json:"app"`
+	App                      *appsvc.AppInfo             `json:"app"`
 	UserCode                 string                      `json:"user_code"`
 	Permissions              []PermissionInfo            `json:"permissions"`
 	NotificationsAvailable   bool                        `json:"notifications_available"`
@@ -163,9 +162,9 @@ func GetDeviceAuthorization(
 		return nil, err
 	}
 
-	usr, userErr := usersvc.GetUserByID(ctx, userID)
-	if userErr != nil {
-		return nil, userErr
+	usr, err := usersvc.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
 	if usr == nil {
 		return nil, errs.NotFoundError().AppendDetails("用户不存在")
@@ -180,7 +179,7 @@ func GetDeviceAuthorization(
 	}
 
 	return &DevicePreview{
-		App:                      handling.AppJSON(app),
+		App:                      appsvc.AppJSON(app),
 		UserCode:                 record.UserCode,
 		Permissions:              infos,
 		NotificationsAvailable:   AppCanSendNotifications(app),

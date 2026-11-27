@@ -3,15 +3,16 @@ package user
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
 	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // ---------------------------------------------------------------------------
@@ -60,7 +61,7 @@ func CreateRegisterRequest(ctx context.Context, r *model.RegisterRequest) *errs.
 		return err
 	}
 
-	e := db.R.QueryRow(ctx, createRegisterRequestSQL,
+	err := db.R.QueryRow(ctx, createRegisterRequestSQL,
 		r.Username,
 		r.Nickname,
 		r.Type,
@@ -77,9 +78,9 @@ func CreateRegisterRequest(ctx context.Context, r *model.RegisterRequest) *errs.
 		&r.ReviewComment,
 		&r.ReviewedAt,
 	)
-	if e != nil {
+	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(e, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
 			case "uq_register_requests_username_pending":
 				return errs.ConflictError().AppendDetails("用户名已被注册或正在审核中，请更换")
@@ -89,7 +90,7 @@ func CreateRegisterRequest(ctx context.Context, r *model.RegisterRequest) *errs.
 				return errs.ConflictError().AppendDetails("用户名或学号已被注册或正在审核中，请更换")
 			}
 		}
-		return errs.CreatePGError(e, "注册请求", "Failed to create register request")
+		return errs.CreatePGError(err, "注册请求", "Failed to create register request")
 	}
 
 	db.R.Del(ctx, UsernameExistsCacheKey(r.Username))

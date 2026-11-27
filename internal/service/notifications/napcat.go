@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"fdfz-student-id/internal/cfg"
+	"fdfz-student-id/internal/platform/cfg"
 )
 
 const (

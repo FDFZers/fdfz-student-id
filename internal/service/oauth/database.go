@@ -5,13 +5,13 @@ import (
 	"errors"
 	"time"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	"fdfz-student-id/internal/util/handling"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	appsvc "fdfz-student-id/internal/service/app"
 )
 
 // tokenAuthorization 是令牌签发时需要的授权、应用与用户状态。
@@ -38,7 +38,7 @@ type refreshTokenRecord struct {
 // UserAuthorization 是用户在账户设置中看到的授权记录。
 type UserAuthorization struct {
 	ID                 int64               `json:"id"`
-	App                *handling.AppInfo   `json:"app"`
+	App                *appsvc.AppInfo     `json:"app"`
 	Permissions        []string            `json:"permissions"`
 	AllowNotifications bool                `json:"allow_notifications"`
 	AllowStats         bool                `json:"allow_stats"`
@@ -204,7 +204,7 @@ func ListUserAuthorizations(
 		); err != nil {
 			return nil, errs.CreatePGError(err, "OAuth 授权", "Failed to scan user oauth authorization")
 		}
-		item.App = handling.AppJSON(&app)
+		item.App = appsvc.AppJSON(&app)
 		result = append(result, &item)
 	}
 	if err := rows.Err(); err != nil {

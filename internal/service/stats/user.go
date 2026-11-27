@@ -5,15 +5,15 @@ import (
 	"errors"
 	"fmt"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	permsvc "fdfz-student-id/internal/service/perm"
-	usersvc "fdfz-student-id/internal/service/user"
-	"fdfz-student-id/internal/util/handling"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/authz"
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	permsvc "fdfz-student-id/internal/service/perm"
+	usersvc "fdfz-student-id/internal/service/user"
 )
 
 const userStatSelect = `
@@ -125,7 +125,7 @@ func (v *userStatsViewer) canView(row *scannedUserStat) bool {
 	if v.isSelf || v.isAdmin || row.appOwnerID == v.claims.UserID {
 		return true
 	}
-	return handling.CanViewVisibilityWithRelationship(
+	return authz.CanViewVisibilityWithRelationship(
 		v.claims.UserID,
 		v.targetUserID,
 		row.stat.Visibility,
@@ -456,9 +456,9 @@ func SetPins(ctx context.Context, userID int64, definitionIDs []int64) ([]*UserS
 		seen[definitionID] = struct{}{}
 	}
 
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to begin transaction")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to begin transaction")
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -473,8 +473,8 @@ func SetPins(ctx context.Context, userID int64, definitionIDs []int64) ([]*UserS
 	if err := rewritePins(ctx, tx, userID, definitionIDs); err != nil {
 		return nil, err
 	}
-	if e := tx.Commit(ctx); e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to commit transaction")
+	if err := tx.Commit(ctx); err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to commit transaction")
 	}
 	return ListPinnedStats(ctx, userID)
 }

@@ -3,10 +3,10 @@ package presence
 import (
 	"context"
 
+	"fdfz-student-id/internal/authz"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
 	permsvc "fdfz-student-id/internal/service/perm"
-	"fdfz-student-id/internal/util/handling"
 )
 
 // CanView 判断当前令牌是否可以查看目标用户的在线状态。
@@ -38,5 +38,5 @@ func CanView(
 	if permsvc.HasPermission(claims, permsvc.PermUsersPresenceRead) {
 		return true, nil
 	}
-	return handling.CanViewVisibility(ctx, claims.UserID, target.ID, target.Visibilities.Presence)
+	return authz.CanViewVisibility(ctx, claims.UserID, target.ID, target.Visibilities.Presence)
 }

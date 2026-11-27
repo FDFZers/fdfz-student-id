@@ -3,14 +3,15 @@ package search
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
 	"fmt"
 	"strings"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // psql 是统一使用 $n 占位符的 squirrel builder，所有条件均参数化，不拼接用户输入。
@@ -160,8 +161,8 @@ func BuildSearch(cfg *SearchConfig, req *SearchRequest) (*SearchQuery, *errs.Err
 
 	var conditions []sq.Sqlizer
 	trimmed := strings.TrimSpace(req.Query)
-	if e := validateSearchQuery(trimmed, method); e != nil {
-		return nil, e
+	if err := validateSearchQuery(trimmed, method); err != nil {
+		return nil, err
 	}
 
 	// 关键词条件：各字段之间用 OR 连接；没有有效条件时整个关键词条件省略
@@ -204,8 +205,8 @@ func BuildSearch(cfg *SearchConfig, req *SearchRequest) (*SearchQuery, *errs.Err
 			fieldCaseSensitive = *fieldQuery.CaseSensitive
 		}
 
-		if e := validateSearchQuery(query, fieldMethod); e != nil {
-			return nil, e
+		if err := validateSearchQuery(query, fieldMethod); err != nil {
+			return nil, err
 		}
 		if c := buildMatchCondition(f, query, fieldMethod, fieldCaseSensitive); c != nil {
 			conditions = append(conditions, c)
@@ -299,13 +300,13 @@ func BuildSearch(cfg *SearchConfig, req *SearchRequest) (*SearchQuery, *errs.Err
 	}
 
 	// 生成最终参数化 SQL
-	countSQL, countArgs, e := countB.ToSql()
-	if e != nil {
-		return nil, errs.CreateAndLogInternalError(e, "Failed to build search count query", "table", cfg.Table).AppendDetails("SQL 语句构建失败")
+	countSQL, countArgs, err := countB.ToSql()
+	if err != nil {
+		return nil, errs.CreateAndLogInternalError(err, "Failed to build search count query", "table", cfg.Table).AppendDetails("SQL 语句构建失败")
 	}
-	dataSQL, dataArgs, e := dataB.ToSql()
-	if e != nil {
-		return nil, errs.CreateAndLogInternalError(e, "Failed to build search data query", "table", cfg.Table).AppendDetails("SQL 语句构建失败")
+	dataSQL, dataArgs, err := dataB.ToSql()
+	if err != nil {
+		return nil, errs.CreateAndLogInternalError(err, "Failed to build search data query", "table", cfg.Table).AppendDetails("SQL 语句构建失败")
 	}
 
 	return &SearchQuery{

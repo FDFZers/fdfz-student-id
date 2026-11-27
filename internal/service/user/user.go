@@ -4,10 +4,6 @@ import (
 	"context"
 	"encoding/json/v2"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	userpermsvc "fdfz-student-id/internal/service/userperm"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -16,6 +12,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	userpermsvc "fdfz-student-id/internal/service/userperm"
 )
 
 // 用户域缓存时长：用户信息与用户名→ID 映射 10 分钟，用户名占用检查 1 分钟（较短以保证注册即时生效）。
@@ -90,14 +91,14 @@ func createUserWithPasswordAt(
 		}
 	}
 	u.Visibilities.Normalize()
-	vis, e := json.Marshal(u.Visibilities)
-	if e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to marshal user visibilities").AppendDetails("序列化错误", "用户创建失败")
+	vis, err := json.Marshal(u.Visibilities)
+	if err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to marshal user visibilities").AppendDetails("序列化错误", "用户创建失败")
 	}
 
 	// 单条 SQL 同时创建用户与密码，并回填 ID、时间戳
 
-	e = dh.QueryRow(ctx, createUserWithPasswordSQL,
+	err = dh.QueryRow(ctx, createUserWithPasswordSQL,
 		u.Username,
 		u.Type,
 		u.StudentNum,
@@ -117,8 +118,8 @@ func createUserWithPasswordAt(
 		&u.TwoFactorEnabled,
 		&u.AppNotificationsEnabled,
 	)
-	if e != nil {
-		return errs.CreatePGError(e, "用户", "Failed to create user").AppendDetails("用户创建失败")
+	if err != nil {
+		return errs.CreatePGError(err, "用户", "Failed to create user").AppendDetails("用户创建失败")
 	}
 
 	if err := userpermsvc.AssignDefaultRoles(ctx, dh, u.ID, u.Type); err != nil {
@@ -130,17 +131,17 @@ func createUserWithPasswordAt(
 // CreateUser 创建用户及其密码：先校验用户名/学号占用，再原子写入用户、密码与默认用户组并刷新缓存。
 // 注意：pwd.Password 必须已由调用方完成哈希；学号占用检查同时覆盖待审核的注册申请。
 func CreateUser(ctx context.Context, u *model.User, pwd *model.UserPassword) *errs.Error {
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to begin transaction for creating user").AppendDetails("用户创建失败")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to begin transaction for creating user").AppendDetails("用户创建失败")
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := createUserWithPasswordAt(ctx, tx, u, pwd, nil); err != nil {
 		return err
 	}
-	if e := tx.Commit(ctx); e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to commit transaction for creating user").AppendDetails("用户创建失败")
+	if err := tx.Commit(ctx); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to commit transaction for creating user").AppendDetails("用户创建失败")
 	}
 
 	// 写入用户缓存与用户名映射，并清除用户名占用缓存使新用户名立即生效

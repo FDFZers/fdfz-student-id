@@ -46,9 +46,9 @@ func Send(
 			if target.UserID <= 0 {
 				continue
 			}
-			notification, createErr := CreateInApp(ctx, target.UserID, source.source, msg)
-			if createErr != nil {
-				return nil, createErr
+			notification, err := CreateInApp(ctx, target.UserID, source.source, msg)
+			if err != nil {
+				return nil, err
 			}
 			result.Notification = notification
 		case model.NotificationChannelEmail:

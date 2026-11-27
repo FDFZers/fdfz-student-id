@@ -2,13 +2,14 @@ package user
 
 import (
 	"context"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // UserBanCacheDuration 是封禁信息缓存时长；较短以保证封禁/解封后尽快生效。

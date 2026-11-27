@@ -26,8 +26,8 @@ func ParseChannels(raw []string) ([]model.NotificationChannel, *errs.Error) {
 		if value == "" {
 			continue
 		}
-		channel, parseErr := model.ParseNotificationChannel(value)
-		if parseErr != nil {
+		channel, err := model.ParseNotificationChannel(value)
+		if err != nil {
 			return nil, errs.BadRequestError().AppendDetails(
 				fmt.Sprintf("未知的通知渠道：%s", item),
 				"可用渠道："+strings.Join(model.NotificationChannelNames(), "、"),

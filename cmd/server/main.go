@@ -5,13 +5,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/router"
-	permsvc "fdfz-student-id/internal/service/perm"
-	schedulesvc "fdfz-student-id/internal/service/schedule"
-	"fdfz-student-id/internal/util/crypto"
-	"fdfz-student-id/internal/util/storage"
 	"log/slog"
 	"net/http"
 	"os"
@@ -23,6 +16,14 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/lmittmann/tint"
 	sloggin "github.com/samber/slog-gin"
+
+	"fdfz-student-id/internal/api/router"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
+	"fdfz-student-id/internal/platform/storage"
+	permsvc "fdfz-student-id/internal/service/perm"
+	schedulesvc "fdfz-student-id/internal/service/schedule"
 )
 
 func main() {
@@ -49,40 +50,40 @@ func main() {
 	// 读取 .env：仅开发环境生效；生产环境由容器注入环境变量。
 	// 注意：cfg.IsProd 在包初始化时读取 APP_ENV，此时 .env 尚未加载，因此 .env 里的 APP_ENV 不生效。
 	if !cfg.IsProd {
-		if e := godotenv.Load(); e != nil {
-			slog.Warn("Error loading .env file", "error", e)
+		if err := godotenv.Load(); err != nil {
+			slog.Warn("Error loading .env file", "error", err)
 		}
 	}
 
 	// 加载环境变量配置（必填项缺失会直接退出）。
-	if e := cfg.LoadConfig(); e != nil {
-		slog.Error("Error loading config", "error", e)
+	if err := cfg.LoadConfig(); err != nil {
+		slog.Error("Error loading config", "error", err)
 		os.Exit(1)
 	}
 
 	// 初始化本地存储目录（依赖 SHARED_DIR）。
-	if e := storage.EnsureDir(); e != nil {
-		slog.Error("Error initializing storage directory", "error", e)
+	if err := storage.EnsureDir(); err != nil {
+		slog.Error("Error initializing storage directory", "error", err)
 		os.Exit(1)
 	}
 
 	// 加载 JWT RSA 密钥（从 SHARED_DIR/certs/jwt 读取，并生成 JWKS）。
-	if e := crypto.LoadJWTKeys(); e != nil {
-		slog.Error("Error initializing jwt keys", "error", e)
+	if err := crypto.LoadJWTKeys(); err != nil {
+		slog.Error("Error initializing jwt keys", "error", err)
 		os.Exit(1)
 	}
 
 	// 初始化数据库连接。
-	pdb, e := db.NewDB()
-	if e != nil {
-		slog.Error("Error initializing PostgreSQL database", "error", e)
+	pdb, err := db.NewDB()
+	if err != nil {
+		slog.Error("Error initializing PostgreSQL database", "error", err)
 		os.Exit(1)
 	}
 	slog.Info("PostgreSQL database initialized")
 
-	rdb, e := db.NewRDB()
-	if e != nil {
-		slog.Error("Error initializing Redis database", "error", e)
+	rdb, err := db.NewRDB()
+	if err != nil {
+		slog.Error("Error initializing Redis database", "error", err)
 		os.Exit(1)
 	}
 	slog.Info("Redis database initialized")
@@ -93,8 +94,8 @@ func main() {
 	}
 
 	// 运行数据库迁移（golang-migrate，内嵌在 db 包中）。
-	if e := db.RunMigrations(); e != nil {
-		slog.Error("Error running database migrations", "error", e)
+	if err := db.RunMigrations(); err != nil {
+		slog.Error("Error running database migrations", "error", err)
 		os.Exit(1)
 	}
 	slog.Info("Database migrations completed")
@@ -109,9 +110,9 @@ func main() {
 	permsvc.StartAutoReload(permCtx, permsvc.DefaultReloadThrottle)
 
 	// 启动定时任务（过期会话/封禁清理、账号注销到期处理）。
-	cron, e := schedulesvc.ScheduleCron()
-	if e != nil {
-		slog.Error("Error starting cron", "error", e)
+	cron, err := schedulesvc.ScheduleCron()
+	if err != nil {
+		slog.Error("Error starting cron", "error", err)
 		os.Exit(1)
 	}
 
@@ -123,12 +124,12 @@ func main() {
 
 	// 配置可信代理，保证 ClientIP 能正确识别真实客户端（校园网 IP 判定依赖它）。
 	if proxies := cfg.C.TrustedProxies; len(proxies) > 0 {
-		if e := r.SetTrustedProxies(proxies); e != nil {
-			slog.Error("Error setting trusted proxies", "error", e)
+		if err := r.SetTrustedProxies(proxies); err != nil {
+			slog.Error("Error setting trusted proxies", "error", err)
 		}
 	} else {
-		if e := r.SetTrustedProxies(nil); e != nil {
-			slog.Error("Error setting trusted proxies", "error", e)
+		if err := r.SetTrustedProxies(nil); err != nil {
+			slog.Error("Error setting trusted proxies", "error", err)
 		}
 	}
 
@@ -189,21 +190,21 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if e := srv.Shutdown(ctx); e != nil {
-		slog.Error("Error shutting down server", "error", e)
+	if err := srv.Shutdown(ctx); err != nil {
+		slog.Error("Error shutting down server", "error", err)
 	}
 	slog.Info("Server shutdown completed")
 
-	if e := healthcheckSrv.Shutdown(ctx); e != nil {
-		slog.Error("Error shutting down healthcheck server", "error", e)
+	if err := healthcheckSrv.Shutdown(ctx); err != nil {
+		slog.Error("Error shutting down healthcheck server", "error", err)
 	}
 	slog.Info("Healthcheck server shutdown completed")
 
 	pdb.Close()
 	slog.Info("PostgreSQL database connection pool closed")
 
-	if e := rdb.Close(); e != nil {
-		slog.Error("Error closing Redis connection pool", "error", e)
+	if err := rdb.Close(); err != nil {
+		slog.Error("Error closing Redis connection pool", "error", err)
 	}
 	slog.Info("Redis database connection pool closed")
 

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"fdfz-student-id/internal/model"
-
 	"github.com/guregu/null/v6"
+
+	"fdfz-student-id/internal/model"
 )
 
 func EscapeMarkdown(value string) string {

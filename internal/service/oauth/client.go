@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"fdfz-student-id/internal/db"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
 	appsvc "fdfz-student-id/internal/service/app"
-	"fdfz-student-id/internal/util/crypto"
 )
 
 // AuthenticateClient 校验客户端身份；认证失败统一返回同一错误，防止 client_id 枚举。

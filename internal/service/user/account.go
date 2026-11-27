@@ -3,10 +3,6 @@ package user
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	filestoresvc "fdfz-student-id/internal/service/filestore"
-	permsvc "fdfz-student-id/internal/service/perm"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -14,6 +10,11 @@ import (
 
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
+	filestoresvc "fdfz-student-id/internal/service/filestore"
+	permsvc "fdfz-student-id/internal/service/perm"
 )
 
 // AccountDeletionDelay 是账号注销的冷静期：申请后 7 天内重新登录可取消，到期由定时任务完成清理。

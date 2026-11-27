@@ -3,11 +3,6 @@ package auth
 
 import (
 	"context"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	usersvc "fdfz-student-id/internal/service/user"
-	"fdfz-student-id/internal/util/crypto"
 	"fmt"
 	"strings"
 	"time"
@@ -15,6 +10,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 	"github.com/redis/go-redis/v9"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
+	usersvc "fdfz-student-id/internal/service/user"
 )
 
 const (
@@ -115,13 +116,13 @@ func TryAcquireQQRateLimit(ctx context.Context, qq string) *errs.Error {
 // 登录类型在校园 IP 内或用户关闭「登录二次验证」时免二次验证；提权类型强制启用全部已绑定方式；
 // 密码重置类型只用邮箱与 QQ。注意：没有任何可用验证方式时 Passed2FA 直接为 true。
 // twoFactorEnabled 为用户设置中的登录二次验证开关，仅在 login 类型生效。
-func CreateAuthSession(ctx context.Context, typ AuthSessionType, isSchoolIp bool, userID int64, isTemporary bool, twoFactorEnabled bool) (*AuthSession, *errs.Error) {
+func CreateAuthSession(ctx context.Context, typ AuthSessionType, isSchoolIP bool, userID int64, isTemporary bool, twoFactorEnabled bool) (*AuthSession, *errs.Error) {
 	id := uuid.New()
 
 	var useQQ, useEmail, useTOTP bool
 	switch typ {
 	case AuthSessionTypeLogin:
-		use2FA := !isSchoolIp && twoFactorEnabled
+		use2FA := !isSchoolIP && twoFactorEnabled
 		useQQ, useEmail, useTOTP = use2FA, use2FA, use2FA
 	case AuthSessionTypeStepup:
 		useQQ, useEmail, useTOTP = true, true, true

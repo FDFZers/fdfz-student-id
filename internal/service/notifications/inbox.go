@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"fdfz-student-id/internal/db"
+	"github.com/jackc/pgx/v5"
+
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
-
-	"github.com/jackc/pgx/v5"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // Source 是站内通知来源：App 与 UserID 二者有且仅有一个有效；管理员来源对用户只展示「管理员」。
@@ -178,9 +178,9 @@ func ListInApp(
 
 	notifications := make([]*model.Notification, 0, limit)
 	for rows.Next() {
-		notification, scanErr := scanNotification(rows)
-		if scanErr != nil {
-			return nil, 0, 0, errs.CreatePGError(scanErr, "站内通知", "Failed to scan in-app notification").
+		notification, e := scanNotification(rows)
+		if e != nil {
+			return nil, 0, 0, errs.CreatePGError(e, "站内通知", "Failed to scan in-app notification").
 				AppendDetails("站内通知解析失败")
 		}
 		notifications = append(notifications, notification)
@@ -218,8 +218,8 @@ func MarkInAppRead(ctx context.Context, userID, id int64) (bool, *errs.Error) {
 		return true, nil
 	}
 
-	if _, execErr := db.R.Exec(ctx, markInAppReadSQL, id, userID); execErr != nil {
-		return false, errs.CreatePGError(execErr, "站内通知", "Failed to mark in-app notification as read").
+	if _, e := db.R.Exec(ctx, markInAppReadSQL, id, userID); e != nil {
+		return false, errs.CreatePGError(e, "站内通知", "Failed to mark in-app notification as read").
 			AppendDetails("站内通知标记已读失败")
 	}
 	return true, nil

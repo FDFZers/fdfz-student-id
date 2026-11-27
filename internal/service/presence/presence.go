@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"time"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 const (
@@ -144,9 +144,9 @@ func GetMany(ctx context.Context, userIDs []int64) (map[int64]*View, *errs.Error
 	for _, id := range unique {
 		cmds[id] = pipe.HGetAll(ctx, userKey(id))
 	}
-	_, pipeErr := pipe.Exec(ctx)
-	if pipeErr != nil && !errors.Is(pipeErr, redis.Nil) {
-		slog.Warn("Failed to read presence batch from Redis, fallback to database", "error", pipeErr)
+	_, err := pipe.Exec(ctx)
+	if err != nil && !errors.Is(err, redis.Nil) {
+		slog.Warn("Failed to read presence batch from Redis, fallback to database", "error", err)
 		return getManyDB(ctx, unique, views)
 	}
 
@@ -179,9 +179,9 @@ func getRedis(ctx context.Context, userID int64) (*View, bool, *errs.Error) {
 	if len(values) == 0 {
 		return nil, false, nil
 	}
-	view, found, parseErr := parseHash(userID, values)
-	if parseErr != nil {
-		slog.Warn("Invalid presence hash, deleting and falling back to database", "user_id", userID, "error", parseErr)
+	view, found, e := parseHash(userID, values)
+	if e != nil {
+		slog.Warn("Invalid presence hash, deleting and falling back to database", "user_id", userID, "error", e)
 		db.R.Del(ctx, userKey(userID))
 		return nil, false, nil
 	}

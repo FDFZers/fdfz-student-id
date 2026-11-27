@@ -2,11 +2,12 @@ package auth
 
 import (
 	"context"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
 	"fmt"
 	"time"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // StepupRevokedCacheKey 返回记录用户提权令牌统一失效时间的 Redis 键。

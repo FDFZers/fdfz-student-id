@@ -7,11 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json/v2"
 	"errors"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	"fdfz-student-id/internal/util/fileutils"
-	"fdfz-student-id/internal/util/storage"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -23,6 +18,12 @@ import (
 	"time"
 
 	"github.com/guregu/null/v6"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/fileutils"
+	"fdfz-student-id/internal/platform/storage"
 )
 
 const (
@@ -96,20 +97,20 @@ func signSlugToken(secret, slug string, tokenType model.FileTokenType, timestamp
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// BuildFileUrl 拼接文件下载地址（携带下载令牌）。
-func BuildFileUrl(slug string) (string, *errs.Error) {
-	return buildUrl(slug, "file")
+// BuildFileURL 拼接文件下载地址（携带下载令牌）。
+func BuildFileURL(slug string) (string, *errs.Error) {
+	return buildURL(slug, "file")
 }
 
-// BuildInfoUrl 拼接文件信息查询地址（携带下载令牌）。
+// BuildInfoURL 拼接文件信息查询地址（携带下载令牌）。
 // 注意：当前仓库内暂无调用方，保留给后续查询文件元数据的场景。
-func BuildInfoUrl(slug string) (string, *errs.Error) {
-	return buildUrl(slug, "info")
+func BuildInfoURL(slug string) (string, *errs.Error) {
+	return buildURL(slug, "info")
 }
 
-// buildUrl 拼接「FILESTORE_PUBLIC_ENDPOINT/api/v1/{reqType}/{slug}?token=...」。
+// buildURL 拼接「FILESTORE_PUBLIC_ENDPOINT/api/v1/{reqType}/{slug}?token=...」。
 // reqType 为 file（下载）或 info（元数据）；slug 必须以 / 开头。
-func buildUrl(slug, reqType string) (string, *errs.Error) {
+func buildURL(slug, reqType string) (string, *errs.Error) {
 	if !strings.HasPrefix(slug, "/") {
 		return "", errs.BadRequestError().AppendDetails("Slug 格式错误")
 	}
@@ -147,13 +148,13 @@ func UploadFile(fileHeader *multipart.FileHeader, request *StoreFileReq) *errs.E
 	}
 
 	// 生成本地临时路径并创建临时文件
-	rel, dst, e := storage.UploadTempPath()
-	if e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to get temp file path").AppendDetails("临时文件路径获取失败")
+	rel, dst, err := storage.UploadTempPath()
+	if err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to get temp file path").AppendDetails("临时文件路径获取失败")
 	}
-	tempWriter, e := fileutils.NewTempWriter(dst, nil)
-	if e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to create temp file").AppendDetails("临时文件创建失败")
+	tempWriter, err := fileutils.NewTempWriter(dst, nil)
+	if err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to create temp file").AppendDetails("临时文件创建失败")
 	}
 	defer func() {
 		tempWriter.Abort()
@@ -166,9 +167,9 @@ func UploadFile(fileHeader *multipart.FileHeader, request *StoreFileReq) *errs.E
 	}()
 
 	// 把请求体文件写入临时文件，同时计算 SHA-512
-	file, e := fileHeader.Open()
-	if e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to open request file").AppendDetails("请求体文件打开失败")
+	file, err := fileHeader.Open()
+	if err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to open request file").AppendDetails("请求体文件打开失败")
 	}
 	defer func(file multipart.File) {
 		err := file.Close()
@@ -177,11 +178,11 @@ func UploadFile(fileHeader *multipart.FileHeader, request *StoreFileReq) *errs.E
 		}
 	}(file)
 
-	if _, e := tempWriter.WriteFrom(file); e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to write temp file").AppendDetails("临时文件写入失败")
+	if _, err := tempWriter.WriteFrom(file); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to write temp file").AppendDetails("临时文件写入失败")
 	}
-	if e := tempWriter.Commit(); e != nil {
-		return errs.CreateAndLogInternalError(e, "Failed to commit temp file").AppendDetails("临时文件保存失败")
+	if err := tempWriter.Commit(); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to commit temp file").AppendDetails("临时文件保存失败")
 	}
 
 	return storeFile(&StoreFileReq{

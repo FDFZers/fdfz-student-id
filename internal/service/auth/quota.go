@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-
 	"github.com/redis/go-redis/v9"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // acquireFixedWindowScript 原子地自增窗口计数，并在键首次创建时设置过期时间，实现固定窗口限流。

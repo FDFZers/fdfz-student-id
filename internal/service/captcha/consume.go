@@ -4,15 +4,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/altcha-org/altcha-lib-go/v2"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // UsedAltchaCacheKey 返回记录已消费 Altcha challenge 的 Redis key。

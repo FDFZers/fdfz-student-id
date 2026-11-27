@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"fdfz-student-id/internal/db"
 	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 const (

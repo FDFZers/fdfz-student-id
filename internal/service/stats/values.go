@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	appsvc "fdfz-student-id/internal/service/app"
-	permsvc "fdfz-student-id/internal/service/perm"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	appsvc "fdfz-student-id/internal/service/app"
+	permsvc "fdfz-student-id/internal/service/perm"
 )
 
 // EnsureWriteConsent 判断应用能否写入指定用户的统计数据。
@@ -160,9 +160,9 @@ func WriteValues(
 		keys = append(keys, key)
 	}
 
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to begin transaction")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to begin transaction")
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -179,9 +179,9 @@ func WriteValues(
 	}
 
 	definitions := make(map[string]*definitionInfo, len(keys))
-	rows, e := tx.Query(ctx, listDefinitionsForWriteSQL, app.ID, keys)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to query stat definitions")
+	rows, err := tx.Query(ctx, listDefinitionsForWriteSQL, app.ID, keys)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to query stat definitions")
 	}
 	for rows.Next() {
 		var (
@@ -190,15 +190,15 @@ func WriteValues(
 			valueType model.StatValueType
 			decimals  int16
 		)
-		if e := rows.Scan(&id, &key, &valueType, &decimals); e != nil {
+		if err := rows.Scan(&id, &key, &valueType, &decimals); err != nil {
 			rows.Close()
-			return nil, errs.CreatePGError(e, "统计数据", "Failed to scan stat definition")
+			return nil, errs.CreatePGError(err, "统计数据", "Failed to scan stat definition")
 		}
 		definitions[key] = &definitionInfo{ID: id, Key: key, ValueType: valueType}
 	}
-	if e := rows.Err(); e != nil {
+	if err := rows.Err(); err != nil {
 		rows.Close()
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to iterate stat definitions")
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate stat definitions")
 	}
 	rows.Close()
 
@@ -218,24 +218,24 @@ func WriteValues(
 	}
 
 	currentValues := make(map[int64]float64, len(definitionIDs))
-	rows, e = tx.Query(ctx, listValuesForWriteSQL, userID, definitionIDs)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to query current stat values")
+	rows, err = tx.Query(ctx, listValuesForWriteSQL, userID, definitionIDs)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to query current stat values")
 	}
 	for rows.Next() {
 		var (
 			definitionID int64
 			value        float64
 		)
-		if e := rows.Scan(&definitionID, &value); e != nil {
+		if err := rows.Scan(&definitionID, &value); err != nil {
 			rows.Close()
-			return nil, errs.CreatePGError(e, "统计数据", "Failed to scan current stat value")
+			return nil, errs.CreatePGError(err, "统计数据", "Failed to scan current stat value")
 		}
 		currentValues[definitionID] = value
 	}
-	if e := rows.Err(); e != nil {
+	if err := rows.Err(); err != nil {
 		rows.Close()
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to iterate current stat values")
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate current stat values")
 	}
 	rows.Close()
 
@@ -277,9 +277,9 @@ func WriteValues(
 	}
 	results := make(map[int64]writeResult, len(ids))
 
-	rows, e = tx.Query(ctx, upsertValuesSQL, userID, app.ID, ids, values)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to upsert stat values")
+	rows, err = tx.Query(ctx, upsertValuesSQL, userID, app.ID, ids, values)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to upsert stat values")
 	}
 	for rows.Next() {
 		var (
@@ -287,20 +287,20 @@ func WriteValues(
 			value        float64
 			updatedAt    time.Time
 		)
-		if e := rows.Scan(&definitionID, &value, &updatedAt); e != nil {
+		if err := rows.Scan(&definitionID, &value, &updatedAt); err != nil {
 			rows.Close()
-			return nil, errs.CreatePGError(e, "统计数据", "Failed to scan written stat value")
+			return nil, errs.CreatePGError(err, "统计数据", "Failed to scan written stat value")
 		}
 		results[definitionID] = writeResult{Value: value, UpdatedAt: updatedAt}
 	}
-	if e := rows.Err(); e != nil {
+	if err := rows.Err(); err != nil {
 		rows.Close()
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to iterate written stat values")
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to iterate written stat values")
 	}
 	rows.Close()
 
-	if e := tx.Commit(ctx); e != nil {
-		return nil, errs.CreatePGError(e, "统计数据", "Failed to commit transaction")
+	if err := tx.Commit(ctx); err != nil {
+		return nil, errs.CreatePGError(err, "统计数据", "Failed to commit transaction")
 	}
 
 	output := make([]*ValueResult, 0, len(inputs))
@@ -360,9 +360,9 @@ func ClearValues(ctx context.Context, app *model.OAuthApp, userID int64, keys []
 		normalized = append(normalized, key)
 	}
 
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return 0, errs.CreatePGError(e, "统计数据", "Failed to begin transaction")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return 0, errs.CreatePGError(err, "统计数据", "Failed to begin transaction")
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
@@ -374,21 +374,21 @@ func ClearValues(ctx context.Context, app *model.OAuthApp, userID int64, keys []
 
 	var rowsAffected int64
 	if len(normalized) > 0 {
-		tag, e := tx.Exec(ctx, deleteValuesByKeysSQL, userID, app.ID, normalized)
-		if e != nil {
-			return 0, errs.CreatePGError(e, "统计数据", "Failed to delete stat values")
+		tag, err := tx.Exec(ctx, deleteValuesByKeysSQL, userID, app.ID, normalized)
+		if err != nil {
+			return 0, errs.CreatePGError(err, "统计数据", "Failed to delete stat values")
 		}
 		rowsAffected = tag.RowsAffected()
 	} else {
-		tag, e := tx.Exec(ctx, deleteAllAppValuesSQL, userID, app.ID)
-		if e != nil {
-			return 0, errs.CreatePGError(e, "统计数据", "Failed to delete stat values")
+		tag, err := tx.Exec(ctx, deleteAllAppValuesSQL, userID, app.ID)
+		if err != nil {
+			return 0, errs.CreatePGError(err, "统计数据", "Failed to delete stat values")
 		}
 		rowsAffected = tag.RowsAffected()
 	}
 
-	if e := tx.Commit(ctx); e != nil {
-		return 0, errs.CreatePGError(e, "统计数据", "Failed to commit transaction")
+	if err := tx.Commit(ctx); err != nil {
+		return 0, errs.CreatePGError(err, "统计数据", "Failed to commit transaction")
 	}
 	return rowsAffected, nil
 }
@@ -551,20 +551,20 @@ JOIN users u ON u.id = v.user_id AND u.deleted_at IS NULL
 WHERE ` + whereSQL
 
 	var total int64
-	if err := db.R.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
-		return nil, 0, errs.CreatePGError(err, "统计数据", "Failed to count stat values")
+	if e := db.R.QueryRow(ctx, countSQL, args...).Scan(&total); e != nil {
+		return nil, 0, errs.CreatePGError(e, "统计数据", "Failed to count stat values")
 	}
 
 	dataSQL := valueRowSelect + `WHERE ` + whereSQL +
 		fmt.Sprintf(` ORDER BY v.updated_at DESC, d.id LIMIT $%d OFFSET $%d`, next, next+1)
 	dataArgs := append(append([]any{}, args...), limit, offset)
-	rows, err := db.R.Query(ctx, dataSQL, dataArgs...)
-	if err != nil {
-		return nil, 0, errs.CreatePGError(err, "统计数据", "Failed to list stat values")
-	}
-	values, e := scanValueRows(rows, true, "统计数据")
+	rows, e := db.R.Query(ctx, dataSQL, dataArgs...)
 	if e != nil {
-		return nil, 0, e
+		return nil, 0, errs.CreatePGError(e, "统计数据", "Failed to list stat values")
+	}
+	values, err := scanValueRows(rows, true, "统计数据")
+	if err != nil {
+		return nil, 0, err
 	}
 	return values, total, nil
 }
@@ -595,10 +595,10 @@ func ListValues(
 			return nil, 0, errs.BadRequestError().AppendDetails("应用所有者查询必须指定 app_id")
 		}
 		var owns bool
-		if err := db.R.QueryRow(ctx, `SELECT EXISTS (
+		if e := db.R.QueryRow(ctx, `SELECT EXISTS (
             SELECT 1 FROM apps WHERE id = $1 AND owner_user_id = $2 AND deleted_at IS NULL
-        )`, *appID, claims.UserID).Scan(&owns); err != nil {
-			return nil, 0, errs.CreatePGError(err, "统计数据", "Failed to check app ownership")
+        )`, *appID, claims.UserID).Scan(&owns); e != nil {
+			return nil, 0, errs.CreatePGError(e, "统计数据", "Failed to check app ownership")
 		}
 		if !owns {
 			return nil, 0, errs.PermissionDeniedError().AppendDetails("权限不足", "鉴权失败").Seal()
@@ -637,20 +637,20 @@ JOIN users u ON u.id = v.user_id AND u.deleted_at IS NULL
 WHERE ` + whereSQL
 
 	var total int64
-	if err := db.R.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
-		return nil, 0, errs.CreatePGError(err, "统计数据", "Failed to count stat values")
+	if e := db.R.QueryRow(ctx, countSQL, args...).Scan(&total); e != nil {
+		return nil, 0, errs.CreatePGError(e, "统计数据", "Failed to count stat values")
 	}
 
 	dataSQL := valueRowSelect + `WHERE ` + whereSQL +
 		fmt.Sprintf(` ORDER BY v.updated_at DESC, d.id LIMIT $%d OFFSET $%d`, next, next+1)
 	dataArgs := append(append([]any{}, args...), limit, offset)
-	rows, err := db.R.Query(ctx, dataSQL, dataArgs...)
-	if err != nil {
-		return nil, 0, errs.CreatePGError(err, "统计数据", "Failed to list stat values")
-	}
-	values, e := scanValueRows(rows, true, "统计数据")
+	rows, e := db.R.Query(ctx, dataSQL, dataArgs...)
 	if e != nil {
-		return nil, 0, e
+		return nil, 0, errs.CreatePGError(e, "统计数据", "Failed to list stat values")
+	}
+	values, err := scanValueRows(rows, true, "统计数据")
+	if err != nil {
+		return nil, 0, err
 	}
 	return values, total, nil
 }

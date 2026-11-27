@@ -3,12 +3,13 @@ package userperm
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	permsvc "fdfz-student-id/internal/service/perm"
 
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	permsvc "fdfz-student-id/internal/service/perm"
 )
 
 // 用户直接授权列表的分页限制。

@@ -6,13 +6,13 @@ import (
 	"errors"
 	"time"
 
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
+	"github.com/redis/go-redis/v9"
+
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
-	"fdfz-student-id/internal/util/crypto"
-
-	"github.com/redis/go-redis/v9"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
 )
 
 func authCodeCacheKey(codeHash string) string {

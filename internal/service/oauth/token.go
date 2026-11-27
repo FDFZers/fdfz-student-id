@@ -6,17 +6,17 @@ import (
 	"strconv"
 	"time"
 
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	permsvc "fdfz-student-id/internal/service/perm"
-	"fdfz-student-id/internal/util/crypto"
-	"fdfz-student-id/internal/util/slicex"
-
 	"github.com/google/uuid"
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
+	"fdfz-student-id/internal/platform/db"
+	permsvc "fdfz-student-id/internal/service/perm"
+	"fdfz-student-id/internal/util/slicex"
 )
 
 type TokenResponse struct {

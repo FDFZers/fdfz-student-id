@@ -6,15 +6,14 @@ import (
 	"slices"
 	"time"
 
-	"fdfz-student-id/internal/cfg"
+	"github.com/google/uuid"
+
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/crypto"
 	appsvc "fdfz-student-id/internal/service/app"
 	usersvc "fdfz-student-id/internal/service/user"
-	"fdfz-student-id/internal/util/crypto"
-	"fdfz-student-id/internal/util/handling"
-
-	"github.com/google/uuid"
 )
 
 const (
@@ -59,18 +58,18 @@ type AuthorizationResult struct {
 }
 
 type AuthorizationPreview struct {
-	RequestID                string            `json:"request_id"`
-	ExpiresIn                int64             `json:"expires_in"`
-	App                      *handling.AppInfo `json:"app"`
-	RedirectURI              string            `json:"redirect_uri"`
-	State                    string            `json:"state"`
-	Permissions              []PermissionInfo  `json:"permissions"`
-	NotificationsAvailable   bool              `json:"notifications_available"`
-	AllowNotifications       bool              `json:"allow_notifications"`
-	UserNotificationsEnabled bool              `json:"user_notifications_enabled"`
-	StatsAvailable           bool              `json:"stats_available"`
-	AllowStats               bool              `json:"allow_stats"`
-	AlreadyAuthorized        bool              `json:"already_authorized"`
+	RequestID                string           `json:"request_id"`
+	ExpiresIn                int64            `json:"expires_in"`
+	App                      *appsvc.AppInfo  `json:"app"`
+	RedirectURI              string           `json:"redirect_uri"`
+	State                    string           `json:"state"`
+	Permissions              []PermissionInfo `json:"permissions"`
+	NotificationsAvailable   bool             `json:"notifications_available"`
+	AllowNotifications       bool             `json:"allow_notifications"`
+	UserNotificationsEnabled bool             `json:"user_notifications_enabled"`
+	StatsAvailable           bool             `json:"stats_available"`
+	AllowStats               bool             `json:"allow_stats"`
+	AlreadyAuthorized        bool             `json:"already_authorized"`
 }
 
 // ---------------------------------------------------------------------------
@@ -139,9 +138,9 @@ func PreviewAuthorization(
 	}
 	allowStats := statsAvailable && existing != nil && existing.AllowStats
 
-	usr, userErr := usersvc.GetUserByID(ctx, userID)
-	if userErr != nil {
-		return nil, userErr
+	usr, err := usersvc.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
 	}
 	if usr == nil {
 		return nil, errs.NotFoundError().AppendDetails("用户不存在")
@@ -186,7 +185,7 @@ func PreviewAuthorization(
 	return &AuthorizationPreview{
 		RequestID:                request.ID,
 		ExpiresIn:                int64(cfg.C.OAuthConsentRequestTTL / time.Second),
-		App:                      handling.AppJSON(app),
+		App:                      appsvc.AppJSON(app),
 		RedirectURI:              redirectURI,
 		State:                    params.State,
 		Permissions:              infos,
@@ -241,18 +240,18 @@ func ApproveAuthorization(
 	if !app.ClientType.IsConfidential() && request.CodeChallenge == "" {
 		return nil, errs.ConflictError().AppendDetails("应用已改为公开客户端，请使用 PKCE 重新授权")
 	}
-	if resolved, e := resolveRedirectURI(app, request.RedirectURI); e != nil || resolved != request.RedirectURI {
+	if resolved, err := resolveRedirectURI(app, request.RedirectURI); err != nil || resolved != request.RedirectURI {
 		return nil, errs.ConflictError().AppendDetails("应用回调地址已变更，请重新授权")
 	}
 
 	if !approve {
-		redirectTo, e := buildRedirectURL(request.RedirectURI, url.Values{
+		redirectTo, err := buildRedirectURL(request.RedirectURI, url.Values{
 			"error":             {"access_denied"},
 			"error_description": {"用户拒绝了授权"},
 			"state":             {request.State},
 		})
-		if e != nil {
-			return nil, e
+		if err != nil {
+			return nil, err
 		}
 		return &AuthorizationResult{RedirectTo: redirectTo}, nil
 	}
@@ -281,12 +280,12 @@ func ApproveAuthorization(
 		return nil, err
 	}
 
-	redirectTo, e := buildRedirectURL(request.RedirectURI, url.Values{
+	redirectTo, err := buildRedirectURL(request.RedirectURI, url.Values{
 		"code":  {code},
 		"state": {request.State},
 	})
-	if e != nil {
-		return nil, e
+	if err != nil {
+		return nil, err
 	}
 	return &AuthorizationResult{
 		RedirectTo:         redirectTo,

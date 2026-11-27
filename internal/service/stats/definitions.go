@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"fdfz-student-id/internal/db"
+	"github.com/jackc/pgx/v5"
+
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
-
-	"github.com/jackc/pgx/v5"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // definitionColumns 是 stat_definitions 的查询列清单；顺序必须与 scanDefinition 的 Scan 参数一致。
@@ -310,20 +310,20 @@ DELETE FROM user_stat_settings WHERE definition_id = $1
 
 // DeleteDefinition 软删除统计定义，并清除该定义的全部用户展示设置；统计值保留但不展示、不可写入。
 func DeleteDefinition(ctx context.Context, appID, definitionID int64, confirmKey string) *errs.Error {
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to begin transaction")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to begin transaction")
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
 
 	var key string
-	if e := tx.QueryRow(ctx, getDefinitionKeyForUpdateSQL, definitionID, appID).Scan(&key); e != nil {
-		if errors.Is(e, pgx.ErrNoRows) {
+	if err := tx.QueryRow(ctx, getDefinitionKeyForUpdateSQL, definitionID, appID).Scan(&key); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return errs.NotFoundError().AppendDetails("统计项不存在")
 		}
-		return errs.CreatePGError(e, "统计项", "Failed to load stat definition key")
+		return errs.CreatePGError(err, "统计项", "Failed to load stat definition key")
 	}
 	if confirmKey == "" {
 		return errs.BadRequestError().AppendDetails("缺少确认 key")
@@ -332,15 +332,15 @@ func DeleteDefinition(ctx context.Context, appID, definitionID int64, confirmKey
 		return errs.BadRequestError().AppendDetails("确认 key 与统计项不匹配")
 	}
 
-	if _, e := tx.Exec(ctx, softDeleteDefinitionSQL, definitionID, appID); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to delete stat definition")
+	if _, err := tx.Exec(ctx, softDeleteDefinitionSQL, definitionID, appID); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to delete stat definition")
 	}
-	if _, e := tx.Exec(ctx, deleteDefinitionSettingsSQL, definitionID); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to delete stat definition settings")
+	if _, err := tx.Exec(ctx, deleteDefinitionSettingsSQL, definitionID); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to delete stat definition settings")
 	}
 
-	if e := tx.Commit(ctx); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to commit transaction")
+	if err := tx.Commit(ctx); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to commit transaction")
 	}
 	return nil
 }
@@ -360,34 +360,34 @@ WHERE d.id = u.id AND d.app_id = $1 AND d.deleted_at IS NULL
 
 // ReorderDefinitions 按给定顺序重排应用的全部统计项；必须提交当前完整列表。
 func ReorderDefinitions(ctx context.Context, appID int64, definitionIDs []int64) *errs.Error {
-	tx, e := db.R.Begin(ctx)
-	if e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to begin transaction")
+	tx, err := db.R.Begin(ctx)
+	if err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to begin transaction")
 	}
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
 
-	if _, e := tx.Exec(ctx, lockStatDefinitionsSQL, appID); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to lock stat definitions")
+	if _, err := tx.Exec(ctx, lockStatDefinitionsSQL, appID); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to lock stat definitions")
 	}
 
-	rows, e := tx.Query(ctx, listDefinitionIDsSQL, appID)
-	if e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to list stat definition ids")
+	rows, err := tx.Query(ctx, listDefinitionIDsSQL, appID)
+	if err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to list stat definition ids")
 	}
 	current := make(map[int64]struct{})
 	for rows.Next() {
 		var id int64
-		if e := rows.Scan(&id); e != nil {
+		if err := rows.Scan(&id); err != nil {
 			rows.Close()
-			return errs.CreatePGError(e, "统计项", "Failed to scan stat definition id")
+			return errs.CreatePGError(err, "统计项", "Failed to scan stat definition id")
 		}
 		current[id] = struct{}{}
 	}
-	if e := rows.Err(); e != nil {
+	if err := rows.Err(); err != nil {
 		rows.Close()
-		return errs.CreatePGError(e, "统计项", "Failed to iterate stat definition ids")
+		return errs.CreatePGError(err, "统计项", "Failed to iterate stat definition ids")
 	}
 	rows.Close()
 
@@ -409,11 +409,11 @@ func ReorderDefinitions(ctx context.Context, appID int64, definitionIDs []int64)
 		positions = append(positions, int32(index))
 	}
 
-	if _, e := tx.Exec(ctx, updateDefinitionOrderSQL, appID, ids, positions); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to update stat definition order")
+	if _, err := tx.Exec(ctx, updateDefinitionOrderSQL, appID, ids, positions); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to update stat definition order")
 	}
-	if e := tx.Commit(ctx); e != nil {
-		return errs.CreatePGError(e, "统计项", "Failed to commit transaction")
+	if err := tx.Commit(ctx); err != nil {
+		return errs.CreatePGError(err, "统计项", "Failed to commit transaction")
 	}
 	return nil
 }

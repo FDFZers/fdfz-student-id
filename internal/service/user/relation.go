@@ -3,15 +3,15 @@ package user
 import (
 	"context"
 	"encoding/json/v2"
-	searchsvc "fdfz-student-id/internal/service/search"
 	"fmt"
 	"time"
 
-	"fdfz-student-id/internal/db"
+	"github.com/jackc/pgx/v5"
+
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
-
-	"github.com/jackc/pgx/v5"
+	"fdfz-student-id/internal/platform/db"
+	searchsvc "fdfz-student-id/internal/service/search"
 )
 
 const (

@@ -3,17 +3,17 @@ package auth
 import (
 	"context"
 	"errors"
-	"fdfz-student-id/internal/cfg"
 	"time"
 	"unicode/utf8"
-
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/cfg"
+	"fdfz-student-id/internal/platform/db"
 )
 
 const maxLastUserAgentBytes = 512

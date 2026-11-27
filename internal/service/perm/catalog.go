@@ -2,13 +2,14 @@ package perm
 
 import (
 	"context"
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
 	"fmt"
 	"strings"
 	"sync/atomic"
 
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 // PermissionInfo 是权限目录中的一条权限定义，由 permission_defs 行与所属应用命名空间拼接而来。

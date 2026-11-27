@@ -2,13 +2,14 @@ package schedule
 
 import (
 	"context"
+	"log/slog"
+
+	"github.com/robfig/cron/v3"
+
 	authsvc "fdfz-student-id/internal/service/auth"
 	oauthsvc "fdfz-student-id/internal/service/oauth"
 	presencesvc "fdfz-student-id/internal/service/presence"
 	usersvc "fdfz-student-id/internal/service/user"
-	"log/slog"
-
-	"github.com/robfig/cron/v3"
 )
 
 // ScheduleCron 创建 cron 实例并注册全部定时任务；调用方负责启动与停止。

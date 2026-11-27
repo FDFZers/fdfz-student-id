@@ -2,8 +2,6 @@ package notifications
 
 import (
 	"embed"
-	"fdfz-student-id/internal/cfg"
-	authsvc "fdfz-student-id/internal/service/auth"
 	"fmt"
 	"html"
 	"log/slog"
@@ -12,6 +10,9 @@ import (
 	"net/smtp"
 	"strings"
 	"time"
+
+	"fdfz-student-id/internal/platform/cfg"
+	authsvc "fdfz-student-id/internal/service/auth"
 )
 
 // fs 内嵌 templates 目录下的 HTML 邮件模板。

@@ -3,20 +3,20 @@ package userperm
 import (
 	"context"
 	"errors"
-	searchsvc "fdfz-student-id/internal/service/search"
 	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-	"fdfz-student-id/internal/model"
-	appsvc "fdfz-student-id/internal/service/app"
-	permsvc "fdfz-student-id/internal/service/perm"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
+	appsvc "fdfz-student-id/internal/service/app"
+	permsvc "fdfz-student-id/internal/service/perm"
+	searchsvc "fdfz-student-id/internal/service/search"
 )
 
 // permissionDefColumns 权限定义的查询列，供拼接各条 SQL 使用。
@@ -598,9 +598,9 @@ func ListImpliedBy(ctx context.Context, appID, permissionID int64) ([]*Permissio
 		return nil, err
 	}
 
-	rows, e := db.R.Query(ctx, listImpliedByInAppSQL, permissionID, appID)
-	if e != nil {
-		return nil, errs.CreatePGError(e, "权限继承", "Failed to query implied-by permissions")
+	rows, err := db.R.Query(ctx, listImpliedByInAppSQL, permissionID, appID)
+	if err != nil {
+		return nil, errs.CreatePGError(err, "权限继承", "Failed to query implied-by permissions")
 	}
 	return collectImplications(rows, "权限继承")
 }
@@ -644,8 +644,8 @@ func normalizeRolePermissionGrants(namespace string, grants []*model.RolePermiss
 				fmt.Sprintf("权限模式“%s”过长", pattern),
 			)
 		}
-		parsed, e := permsvc.ParsePattern(pattern)
-		if e != nil {
+		parsed, err := permsvc.ParsePattern(pattern)
+		if err != nil {
 			return nil, errs.BadRequestError().AppendDetails(
 				fmt.Sprintf("权限模式“%s”格式错误", pattern),
 			)

@@ -5,13 +5,14 @@ import (
 	"encoding/base64"
 	"encoding/json/v2"
 	"errors"
-	"fdfz-student-id/internal/cfg"
-	"fdfz-student-id/internal/errs"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/altcha-org/altcha-lib-go/v2"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/cfg"
 )
 
 // CreateChallenge 生成带 HMAC 签名与过期时间的 Altcha v2 challenge（PBKDF2/SHA-256，cost 16384）。
@@ -61,18 +62,18 @@ func VerifyPayloadStr(ctx context.Context, payloadStr string) *errs.Error {
 	}
 
 	// 解码 Base64 载荷并解析 JSON
-	jsonBytes, e := base64.StdEncoding.DecodeString(payloadStr)
-	if e != nil {
+	jsonBytes, err := base64.StdEncoding.DecodeString(payloadStr)
+	if err != nil {
 		return errs.BadRequestError().AppendDetails("Altcha 载荷格式错误")
 	}
 	var payload altcha.Payload
-	if e := json.Unmarshal(jsonBytes, &payload); e != nil {
+	if err := json.Unmarshal(jsonBytes, &payload); err != nil {
 		return errs.BadRequestError().AppendDetails("Altcha 载荷格式错误")
 	}
 
 	// 校验签名、解与有效期
-	result, e := VerifyChallenge(payload)
-	if e != nil {
+	result, err := VerifyChallenge(payload)
+	if err != nil {
 		return errs.AltchaError().AppendDetails("Altcha 内部错误")
 	}
 	if result.Expired {

@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"time"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-
 	"github.com/guregu/null/v6"
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 const (
@@ -137,17 +137,17 @@ func flushBatch(ctx context.Context, ids []int64) (int, *errs.Error) {
 			batch.Queue(upsertPresenceSQL, row.userID, row.lastSeen, row.appID)
 		}
 		results := db.R.SendBatch(ctx, batch)
-		var firstErr error
+		var err error
 		for range rows {
-			if _, err := results.Exec(); err != nil && firstErr == nil {
-				firstErr = err
+			if _, e := results.Exec(); e != nil && err == nil {
+				err = e
 			}
 		}
-		if err := results.Close(); err != nil && firstErr == nil {
-			firstErr = err
+		if e := results.Close(); e != nil && err == nil {
+			err = e
 		}
-		if firstErr != nil {
-			return 0, errs.CreatePGError(firstErr, "在线状态", "Failed to persist presence batch")
+		if err != nil {
+			return 0, errs.CreatePGError(err, "在线状态", "Failed to persist presence batch")
 		}
 	}
 

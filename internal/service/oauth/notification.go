@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"fdfz-student-id/internal/db"
-	"fdfz-student-id/internal/errs"
-
 	"github.com/jackc/pgx/v5"
+
+	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/platform/db"
 )
 
 const userAllowsAppNotificationsSQL = `

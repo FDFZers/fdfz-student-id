@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"fdfz-student-id/internal/db"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
+	"fdfz-student-id/internal/platform/db"
 	appsvc "fdfz-student-id/internal/service/app"
 )
 

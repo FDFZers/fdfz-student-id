@@ -13,8 +13,8 @@ COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build \
     -ldflags="-s -w \
-        -X fdfz-student-id/internal/cfg.Commit=${COMMIT} \
-        -X fdfz-student-id/internal/cfg.BuildTime=${BUILD_TIME}" \
+        -X fdfz-student-id/internal/platform/cfg.Commit=${COMMIT} \
+        -X fdfz-student-id/internal/platform/cfg.BuildTime=${BUILD_TIME}" \
     -trimpath \
     -o ./server \
     ./cmd/server/main.go
