@@ -18,6 +18,12 @@ const (
 	FollowCacheDuration = 1 * time.Minute
 )
 
+// RelationList 关系列表的查询结果，不分页接口直接返回总数与用户列表。
+type RelationList struct {
+	Count int32
+	Users []*model.User
+}
+
 // FollowRelationshipCacheKey 返回「viewer 对 target」关注关系缓存的 Redis key（有方向）。
 func FollowRelationshipCacheKey(viewerID, targetID int64) string {
 	return fmt.Sprintf("student_id:user:follow:rel:%d:%d", viewerID, targetID)
@@ -40,7 +46,7 @@ func listFollows(
 	listSQL string,
 	userID int64,
 	limit, offset int32,
-) (*model.RelationList, *errs.Error) {
+) (*RelationList, *errs.Error) {
 	// 分页参数归一化：limit 落在 [1, MaxLimit]，offset 不小于 0
 
 	if limit <= 0 {
@@ -68,7 +74,7 @@ func listFollows(
 		return nil, err
 	}
 
-	return &model.RelationList{Count: count, Users: users}, nil
+	return &RelationList{Count: count, Users: users}, nil
 }
 
 // collectFollowUsers 逐行扫描关系列表的用户记录并解析 visibilities JSON；已软删除用户由 SQL 过滤。
@@ -216,7 +222,7 @@ ORDER BY f.created_at DESC, u.id DESC
 LIMIT $2 OFFSET $3`
 
 // ListFollowers 获取用户的粉丝列表。
-func ListFollowers(ctx context.Context, userID int64, limit, offset int32) (*model.RelationList, *errs.Error) {
+func ListFollowers(ctx context.Context, userID int64, limit, offset int32) (*RelationList, *errs.Error) {
 	return listFollows(ctx, "粉丝列表", countFollowersSQL, listFollowersSQL, userID, limit, offset)
 }
 
@@ -252,7 +258,7 @@ ORDER BY f.created_at DESC, u.id DESC
 LIMIT $2 OFFSET $3`
 
 // ListFollowing 获取用户的关注列表。
-func ListFollowing(ctx context.Context, userID int64, limit, offset int32) (*model.RelationList, *errs.Error) {
+func ListFollowing(ctx context.Context, userID int64, limit, offset int32) (*RelationList, *errs.Error) {
 	return listFollows(ctx, "关注列表", countFollowingSQL, listFollowingSQL, userID, limit, offset)
 }
 
@@ -289,7 +295,7 @@ ORDER BY f.created_at DESC, u.id DESC
 LIMIT $2 OFFSET $3`
 
 // ListFriends 获取用户的好友列表（互相关注的用户）。
-func ListFriends(ctx context.Context, userID int64, limit, offset int32) (*model.RelationList, *errs.Error) {
+func ListFriends(ctx context.Context, userID int64, limit, offset int32) (*RelationList, *errs.Error) {
 	return listFollows(ctx, "好友列表", countFriendsSQL, listFriendsSQL, userID, limit, offset)
 }
 

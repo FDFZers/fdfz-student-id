@@ -30,6 +30,8 @@ const (
 	MaxStatDescriptionLength = 512  // 统计项描述最大字符数
 	MaxStatUnitLength        = 16   // 统计项单位最大字符数
 	MaxStatValue             = 1e15 // 统计值绝对值上限
+
+	MaxExperienceReasonLength = 128 // 经验变动原因最大字符数
 )
 
 // 各类输入的格式校验规则。统一使用 regexp2 的 \A...\z 全串匹配。
@@ -413,6 +415,20 @@ func ValidateBanReason(reason string) *errs.Error {
 	}
 	if utf8.RuneCountInString(reason) > 256 {
 		return errs.BadRequestError().AppendDetails("封禁原因过长")
+	}
+	return nil
+}
+
+// ValidateExperienceReason 校验经验变动原因：不能为空白，最长 128 个字符。
+func ValidateExperienceReason(reason string) *errs.Error {
+	if strings.TrimSpace(reason) == "" {
+		return errs.BadRequestError().AppendDetails("未提供经验变动原因")
+	}
+	if containsNUL(reason) {
+		return errs.BadRequestError().AppendDetails("经验变动原因格式错误")
+	}
+	if utf8.RuneCountInString(reason) > MaxExperienceReasonLength {
+		return errs.BadRequestError().AppendDetails("经验变动原因过长")
 	}
 	return nil
 }

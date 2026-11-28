@@ -16,18 +16,18 @@ import (
 // qqSendTimeout 是单次 QQ 通知发送的超时时间，避免 NapCat 异常时 goroutine 长期挂起。
 const qqSendTimeout = 10 * time.Second
 
-// Send 按所选渠道投递通知：站内通知同步写入数据库，邮件与 QQ 异步发送；站内写库失败时其余渠道可能已发出。
+// Send 按所选渠道投递通知：站内与即时通知同步写入数据库，邮件与 QQ 异步发送；站内和即时写库失败时其余渠道可能已发出。
 func Send(
 	ctx context.Context,
 	target Target,
 	msg Message,
 	channels []model.NotificationChannel,
 ) (*Result, *errs.Error) {
-	if err := ValidateMessage(&msg); err != nil {
-		return nil, err
-	}
 	if len(channels) == 0 {
 		channels = DefaultChannels()
+	}
+	if err := ValidateMessageForChannels(&msg, channels); err != nil {
+		return nil, err
 	}
 
 	if !hasDeliverableTarget(target, channels) {
@@ -61,6 +61,15 @@ func Send(
 				continue
 			}
 			sendQQ(target.QQ, msg, source.displayName)
+		case model.NotificationChannelInstant:
+			if target.UserID <= 0 {
+				continue
+			}
+			notification, err := CreateInstant(ctx, target.UserID, source.source, msg)
+			if err != nil {
+				return nil, err
+			}
+			result.Instant = notification
 		default:
 			continue
 		}
@@ -83,6 +92,20 @@ func SendAsync(ctx context.Context, target Target, msg Message, channels []model
 			)
 		}
 	}()
+}
+
+// ToUserInstant 只投递即时通知，供前端轮询后直接展示 toast。
+func ToUserInstant(ctx context.Context, userID int64, msg Message) {
+	SendAsync(ctx, Target{UserID: userID}, msg, []model.NotificationChannel{model.NotificationChannelInstant})
+}
+
+// ToUserInstantFromApp 以指定应用为来源投递即时通知。
+func ToUserInstantFromApp(ctx context.Context, app *model.OAuthApp, userID int64, msg Message) {
+	if app == nil {
+		return
+	}
+	msg.AppID = app.ID
+	SendAsync(ctx, Target{UserID: userID}, msg, []model.NotificationChannel{model.NotificationChannelInstant})
 }
 
 // ToUser 向用户当前绑定的全部渠道（站内、邮箱、QQ）异步发送通知；未绑定的渠道自动跳过。
@@ -205,6 +228,10 @@ func hasDeliverableTarget(target Target, channels []model.NotificationChannel) b
 			}
 		case model.NotificationChannelQQ:
 			if target.QQ != "" {
+				return true
+			}
+		case model.NotificationChannelInstant:
+			if target.UserID > 0 {
 				return true
 			}
 		}

@@ -173,7 +173,7 @@ const listUserAuthorizationsSQL = `
 SELECT a.id, a.permissions, a.allow_notifications, a.allow_stats, a.status, a.created_at, a.updated_at, a.last_used_at,
        app.id, app.namespace, app.owner_user_id, app.secret_hash, app.name, app.description,
        app.homepage_url, app.client_type, app.redirect_uris, app.requested_perms, app.status,
-       app.created_at, app.updated_at, app.deleted_at
+       app.experience_enabled, app.created_at, app.updated_at, app.deleted_at
 FROM oauth_authorizations a
 JOIN apps app ON app.id = a.app_id AND app.deleted_at IS NULL
 WHERE a.user_id = $1 AND a.status IN ('active', 'update_suspended')
@@ -200,7 +200,7 @@ func ListUserAuthorizations(
 			&item.ID, &item.Permissions, &item.AllowNotifications, &item.AllowStats, &item.Status, &item.CreatedAt, &item.UpdatedAt, &item.LastUsedAt,
 			&app.ID, &app.Namespace, &app.OwnerUserID, &app.SecretHash, &app.Name, &app.Description,
 			&app.HomepageURL, &app.ClientType, &app.RedirectURIs, &app.RequestedPerms, &app.Status,
-			&app.CreatedAt, &app.UpdatedAt, &app.DeletedAt,
+			&app.ExperienceEnabled, &app.CreatedAt, &app.UpdatedAt, &app.DeletedAt,
 		); err != nil {
 			return nil, errs.CreatePGError(err, "OAuth 授权", "Failed to scan user oauth authorization")
 		}

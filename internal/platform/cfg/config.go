@@ -150,15 +150,15 @@ func LoadConfig() error {
 		return err
 	}
 
-	if cfg.SMTPBackup.Host != "" {
-		if len(cfg.SMTPBackupDomains) == 0 {
-			return fmt.Errorf("SMTP_BACKUP_DOMAINS must not be empty when SMTP_BACKUP_HOST is set")
+	if len(cfg.SMTPBackupDomains) != 0 {
+		if cfg.SMTPBackup.Host == "" {
+			return fmt.Errorf("SMTP_BACKUP_HOST must not be empty when SMTP_BACKUP_DOMAINS is set")
 		}
 		if cfg.SMTPBackup.Password, err = requireEnv("SMTP_BACKUP_PASSWORD"); err != nil {
 			return err
 		}
 		if cfg.SMTPBackup.Password == "" {
-			return fmt.Errorf("SMTP_BACKUP_PASSWORD must not be empty when SMTP_BACKUP_HOST is set")
+			return fmt.Errorf("SMTP_BACKUP_PASSWORD must not be empty when SMTP_BACKUP_DOMAINS is set")
 		}
 	}
 

@@ -18,6 +18,7 @@ import (
 	"fdfz-student-id/internal/platform/crypto"
 	authsvc "fdfz-student-id/internal/service/auth"
 	captchasvc "fdfz-student-id/internal/service/captcha"
+	experiencesvc "fdfz-student-id/internal/service/experience"
 	notificationsvc "fdfz-student-id/internal/service/notifications"
 	permsvc "fdfz-student-id/internal/service/perm"
 	usersvc "fdfz-student-id/internal/service/user"
@@ -250,6 +251,14 @@ func loginFinalizeHandler(c *gin.Context) *errs.Error {
 	}
 
 	httpx.SetTokenCookies(c, accessToken, sessionToken, int(cfg.C.AccessTokenTTL.Seconds()), int(exp.Sub(time.Now()).Seconds()))
+
+	// 经验结算失败不影响登录；同一自然日重复登录由服务层幂等处理。
+	if grant, e := experiencesvc.GrantDailyLoginExperience(c.Request.Context(), authSession.UserID); e != nil {
+		slog.Warn("Failed to record daily login experience", "user_id", authSession.UserID, "error", e.Info.Error)
+	} else if grant.Granted {
+		notificationsvc.ToUserInstant(c.Request.Context(), authSession.UserID,
+			notificationsvc.NewExperienceChangedMessage(grant.Amount, "每日登录"))
+	}
 
 	notificationsvc.ToUser(c.Request.Context(), authSession.UserID, notificationsvc.NewLoginMessage(
 		c.ClientIP(), c.Request.UserAgent(), authSession.IsTemporary,

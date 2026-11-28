@@ -8,10 +8,11 @@ import (
 	permsvc "fdfz-student-id/internal/service/perm"
 )
 
-// InitRoutes 注册站内通知与统一通知发送路由：api 组只操作自己的通知，internal 组承载统一发送与全部通知搜索。
+// InitRoutes 注册站内/即时通知与统一通知发送路由：api 组只操作自己的通知，internal 组承载统一发送与全部通知搜索。
 func InitRoutes(api, internal *gin.RouterGroup) {
 	self := api.Group("/notifications")
 	self.GET("", middleware.RequirePermission(permsvc.PermNotificationRead), httpx.Wrap("通知列表获取失败", listHandler))
+	self.GET("/instant", middleware.RequirePermission(permsvc.PermNotificationRead), httpx.Wrap("即时通知获取失败", instantHandler))
 	self.POST("/send", httpx.Wrap("通知发送失败", appSendHandler))
 	self.GET("/:id", middleware.RequirePermission(permsvc.PermNotificationRead), httpx.Wrap("通知获取失败", getHandler))
 	self.PUT("/read-all", middleware.RequirePermission(permsvc.PermNotificationWrite), httpx.Wrap("通知全部标记已读失败", markAllReadHandler))

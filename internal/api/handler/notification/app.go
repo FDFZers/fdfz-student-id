@@ -21,7 +21,7 @@ type appSendRequest struct {
 	Icon         string         `json:"icon"`
 	Title        string         `json:"title"`
 	Desc         string         `json:"desc"`
-	Content      string         `json:"content"` // Markdown 正文
+	Content      string         `json:"content"` // Markdown 正文；仅即时通知时可省略
 	Ext          map[string]any `json:"ext"`
 }
 
@@ -57,15 +57,19 @@ func appSendHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	var notificationID *int64
+	var notificationID, instantNotificationID *int64
 	if result.Notification != nil {
 		notificationID = &result.Notification.ID
 	}
+	if result.Instant != nil {
+		instantNotificationID = &result.Instant.ID
+	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"notification_id": notificationID,
-		"channels":        notificationsvc.ChannelStrings(result.Channels),
-		"skipped":         skippedChannels(channels, result.Channels),
+		"notification_id":         notificationID,
+		"instant_notification_id": instantNotificationID,
+		"channels":                notificationsvc.ChannelStrings(result.Channels),
+		"skipped":                 skippedChannels(channels, result.Channels),
 	})
 	return nil
 }

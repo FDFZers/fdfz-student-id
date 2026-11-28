@@ -9,12 +9,13 @@ import (
 
 	"fdfz-student-id/internal/api/handler/app"
 	"fdfz-student-id/internal/api/handler/auth"
+	"fdfz-student-id/internal/api/handler/experience"
 	"fdfz-student-id/internal/api/handler/healthcheck"
 	"fdfz-student-id/internal/api/handler/misc"
 	"fdfz-student-id/internal/api/handler/notification"
 	"fdfz-student-id/internal/api/handler/oauth"
 	"fdfz-student-id/internal/api/handler/permissions"
-	presencehandler "fdfz-student-id/internal/api/handler/presence"
+	"fdfz-student-id/internal/api/handler/presence"
 	"fdfz-student-id/internal/api/handler/regreq"
 	"fdfz-student-id/internal/api/handler/security"
 	"fdfz-student-id/internal/api/handler/stats"
@@ -92,7 +93,8 @@ func InitRouter(r *gin.Engine) {
 	oauth.InitRoutes(v1)
 	notification.InitRoutes(v1, internal)
 	stats.InitRoutes(v1)
-	presencehandler.InitRoutes(v1)
+	experience.InitRoutes(v1)
+	presence.InitRoutes(v1)
 }
 
 // InitHealthCheckRouter 注册健康检查路由（生产环境单独监听 8080 端口）。

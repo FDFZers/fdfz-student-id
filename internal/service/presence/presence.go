@@ -37,7 +37,6 @@ const (
 // View 是在线状态对外的展示结构。
 // LastSeenAt / LastSeenAppID 为 nil 表示没有可用的在线记录。
 type View struct {
-	UserID        int64      `json:"user_id"`
 	Online        bool       `json:"online"`
 	LastSeenAt    *time.Time `json:"last_seen_at"`
 	LastSeenAppID *int64     `json:"last_seen_app_id"`
@@ -84,7 +83,6 @@ func Heartbeat(ctx context.Context, userID, appID int64) (*View, *errs.Error) {
 	}
 
 	view := &View{
-		UserID:     userID,
 		Online:     true,
 		LastSeenAt: &now,
 	}
@@ -130,7 +128,7 @@ func GetMany(ctx context.Context, userIDs []int64) (map[int64]*View, *errs.Error
 		}
 		seen[id] = struct{}{}
 		unique = append(unique, id)
-		views[id] = &View{UserID: id}
+		views[id] = &View{}
 	}
 	if len(unique) == 0 {
 		return views, nil
@@ -152,7 +150,7 @@ func GetMany(ctx context.Context, userIDs []int64) (map[int64]*View, *errs.Error
 
 	missing := make([]int64, 0, len(unique))
 	for _, id := range unique {
-		view, found, err := parseHash(id, cmds[id].Val())
+		view, found, err := parseHash(cmds[id].Val())
 		if err != nil {
 			slog.Warn("Invalid presence hash, fallback to database", "user_id", id, "error", err)
 			missing = append(missing, id)
@@ -179,7 +177,7 @@ func getRedis(ctx context.Context, userID int64) (*View, bool, *errs.Error) {
 	if len(values) == 0 {
 		return nil, false, nil
 	}
-	view, found, e := parseHash(userID, values)
+	view, found, e := parseHash(values)
 	if e != nil {
 		slog.Warn("Invalid presence hash, deleting and falling back to database", "user_id", userID, "error", e)
 		db.R.Del(ctx, userKey(userID))
@@ -188,7 +186,7 @@ func getRedis(ctx context.Context, userID int64) (*View, bool, *errs.Error) {
 	return view, found, nil
 }
 
-func parseHash(userID int64, values map[string]string) (*View, bool, error) {
+func parseHash(values map[string]string) (*View, bool, error) {
 	lastSeenRaw := values["last_seen_at"]
 	if lastSeenRaw == "" {
 		return nil, false, nil
@@ -200,7 +198,6 @@ func parseHash(userID int64, values map[string]string) (*View, bool, error) {
 	lastSeen := time.UnixMilli(millis).UTC()
 
 	view := &View{
-		UserID:     userID,
 		Online:     time.Since(lastSeen) <= OnlineThreshold,
 		LastSeenAt: &lastSeen,
 	}
@@ -220,25 +217,24 @@ func pruneOnlineSet(ctx context.Context) {
 }
 
 const getDBPresenceSQL = `
-SELECT user_id, last_seen_at, last_seen_app_id
+SELECT last_seen_at, last_seen_app_id
 FROM user_presence
 WHERE user_id = $1
 `
 
 func getDB(ctx context.Context, userID int64) (*View, *errs.Error) {
 	var (
-		userIDFromDB int64
-		lastSeen     time.Time
-		lastAppID    null.Int64
+		lastSeen  time.Time
+		lastAppID null.Int64
 	)
-	err := db.R.QueryRow(ctx, getDBPresenceSQL, userID).Scan(&userIDFromDB, &lastSeen, &lastAppID)
+	err := db.R.QueryRow(ctx, getDBPresenceSQL, userID).Scan(&lastSeen, &lastAppID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return &View{UserID: userID}, nil
+			return &View{}, nil
 		}
 		return nil, errs.CreatePGError(err, "在线状态", "Failed to read presence from database")
 	}
-	return viewFromRow(userIDFromDB, lastSeen, lastAppID), nil
+	return viewFromRow(lastSeen, lastAppID), nil
 }
 
 func getManyDB(ctx context.Context, userIDs []int64, views map[int64]*View) (map[int64]*View, *errs.Error) {
@@ -264,7 +260,7 @@ WHERE user_id = ANY($1)
 		if err := rows.Scan(&userID, &lastSeen, &lastApp); err != nil {
 			return nil, errs.CreatePGError(err, "在线状态", "Failed to scan presence from database")
 		}
-		views[userID] = viewFromRow(userID, lastSeen, lastApp)
+		views[userID] = viewFromRow(lastSeen, lastApp)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, errs.CreatePGError(err, "在线状态", "Failed to iterate presence rows")
@@ -272,10 +268,9 @@ WHERE user_id = ANY($1)
 	return views, nil
 }
 
-func viewFromRow(userID int64, lastSeen time.Time, lastAppID null.Int64) *View {
+func viewFromRow(lastSeen time.Time, lastAppID null.Int64) *View {
 	lastSeen = lastSeen.UTC()
 	view := &View{
-		UserID:     userID,
 		Online:     time.Since(lastSeen) <= OnlineThreshold,
 		LastSeenAt: &lastSeen,
 	}

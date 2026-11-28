@@ -1,15 +1,10 @@
-//go:generate go tool go-enum --names --values --marshal --sql
-package model
+package filestore
 
 import (
 	"time"
 
 	"github.com/guregu/null/v6"
 )
-
-// FileTokenType 文件令牌类型：upload 上传、download 下载。
-// ENUM(upload, download)
-type FileTokenType string
 
 // FileMetadata 文件元数据，文件内容由对象存储按 SHA-512 去重保存。
 type FileMetadata struct {

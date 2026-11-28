@@ -50,7 +50,8 @@ type OAuthApp struct {
 	RedirectURIs   []string `json:"redirect_uris" db:"redirect_uris"`     // 允许的回调地址
 	RequestedPerms []string `json:"requested_perms" db:"requested_perms"` // 应用申请的可授权权限
 
-	Status AppStatus `json:"status" db:"status"` // 应用状态，默认 active
+	Status            AppStatus `json:"status" db:"status"`                         // 应用状态，默认 active
+	ExperienceEnabled bool      `json:"experience_enabled" db:"experience_enabled"` // 管理员是否允许应用增加用户经验，默认关闭
 
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`

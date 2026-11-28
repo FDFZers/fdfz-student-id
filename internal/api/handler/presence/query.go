@@ -64,10 +64,18 @@ func queryHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
+	loginStreaks, err := presencesvc.GetLoginStreaks(c.Request.Context(), allowed)
+	if err != nil {
+		return err
+	}
 
-	users := make([]*presencesvc.View, 0, len(allowed))
+	users := make([]*presenceWithLoginStreak, 0, len(allowed))
 	for _, id := range allowed {
-		users = append(users, views[id])
+		users = append(users, &presenceWithLoginStreak{
+			UserID:      id,
+			View:        views[id],
+			LoginStreak: loginStreaks[id],
+		})
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"users":                      users,

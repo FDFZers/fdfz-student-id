@@ -22,7 +22,7 @@ var appSearchCfg = searchsvc.SearchConfig{
 	Columns: []string{
 		"id", "namespace", "owner_user_id", "secret_hash", "name", "description",
 		"homepage_url", "client_type", "redirect_uris", "requested_perms", "status",
-		"created_at", "updated_at",
+		"experience_enabled", "created_at", "updated_at",
 	},
 	Fields: []searchsvc.Field{
 		{ID: "id", Column: "id", Numeric: true},

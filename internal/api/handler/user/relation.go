@@ -178,7 +178,7 @@ func serveFollowList(c *gin.Context, rel model.Relationship) *errs.Error {
 
 	// 按关系类型查询列表；总数由列表接口一并返回
 
-	var list *model.RelationList
+	var list *usersvc.RelationList
 	switch rel {
 	case model.RelationshipFollowed:
 		list, err = usersvc.ListFollowers(c.Request.Context(), target.ID, limit, offset)

@@ -7,6 +7,7 @@ import (
 	"github.com/robfig/cron/v3"
 
 	authsvc "fdfz-student-id/internal/service/auth"
+	notificationsvc "fdfz-student-id/internal/service/notifications"
 	oauthsvc "fdfz-student-id/internal/service/oauth"
 	presencesvc "fdfz-student-id/internal/service/presence"
 	usersvc "fdfz-student-id/internal/service/user"
@@ -74,6 +75,19 @@ func ScheduleCron() (*cron.Cron, error) {
 			slog.Error("Failed to flush user presence", "error", err.Info)
 		} else if count > 0 {
 			slog.Info("Flushed user presence", "count", count)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 每天 03:00 清理超过 30 天未被前端取走的即时通知
+	_, err = c.AddFunc("0 3 * * *", func() {
+		count, err := notificationsvc.DeleteStaleInstant(context.Background())
+		if err != nil {
+			slog.Error("Failed to delete stale instant notifications", "error", err.Info)
+		} else if count > 0 {
+			slog.Info("Deleted stale instant notifications", "count", count)
 		}
 	})
 	if err != nil {

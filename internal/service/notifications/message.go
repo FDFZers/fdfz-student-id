@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"fdfz-student-id/internal/errs"
+	"fdfz-student-id/internal/model"
 )
 
 const (
@@ -37,6 +38,7 @@ func BeijingTime() string {
 }
 
 // Message 是一条通知：正文为 Markdown，站内通知、邮件与 QQ 由同一份内容分别渲染。
+// 即时通知只使用 Title 与 Desc，不保存 Markdown 正文。
 // 来源二选一：SenderUserID 表示管理员发送，否则 AppID 表示应用发送（0 表示内置核心应用）。
 type Message struct {
 	AppID        int64
@@ -67,8 +69,24 @@ func NewMarkdownMessage(title, desc, markdown string, ext map[string]any) Messag
 	}
 }
 
-// ValidateMessage 校验并规范化通知内容，供接口层与服务层共用。
+// ValidateMessage 校验并规范化通知内容，供需要正文的接口层与服务层使用。
 func ValidateMessage(msg *Message) *errs.Error {
+	return validateMessage(msg, true)
+}
+
+// ValidateMessageForChannels 按投递渠道校验通知：仅即时通知允许省略 Markdown 正文。
+func ValidateMessageForChannels(msg *Message, channels []model.NotificationChannel) *errs.Error {
+	requireBody := false
+	for _, channel := range channels {
+		switch channel {
+		case model.NotificationChannelInapp, model.NotificationChannelEmail, model.NotificationChannelQQ:
+			requireBody = true
+		}
+	}
+	return validateMessage(msg, requireBody)
+}
+
+func validateMessage(msg *Message, requireBody bool) *errs.Error {
 	if msg == nil {
 		return errs.BadRequestError().AppendDetails("通知内容为空")
 	}
@@ -96,11 +114,15 @@ func ValidateMessage(msg *Message) *errs.Error {
 		return errs.BadRequestError().AppendDetails(fmt.Sprintf("通知标题不能超过 %d 个字符", maxTitleRunes))
 	}
 
-	if strings.TrimSpace(msg.Markdown) == "" {
-		return errs.BadRequestError().AppendDetails("通知正文不能为空")
-	}
-	if len(msg.Markdown) > maxContentBytes {
-		return errs.BadRequestError().AppendDetails(fmt.Sprintf("通知正文不能超过 %d KiB", maxContentBytes>>10))
+	if requireBody {
+		if strings.TrimSpace(msg.Markdown) == "" {
+			return errs.BadRequestError().AppendDetails("通知正文不能为空")
+		}
+		if len(msg.Markdown) > maxContentBytes {
+			return errs.BadRequestError().AppendDetails(fmt.Sprintf("通知正文不能超过 %d KiB", maxContentBytes>>10))
+		}
+	} else if strings.TrimSpace(msg.Desc) == "" {
+		return errs.BadRequestError().AppendDetails("即时通知摘要不能为空")
 	}
 
 	if utf8.RuneCountInString(msg.Desc) > maxDescRunes {

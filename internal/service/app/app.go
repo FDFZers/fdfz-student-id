@@ -28,7 +28,7 @@ const CoreAppID int64 = 1
 // appColumns 是 apps 的查询列清单；顺序必须与 scanApp 的 Scan 参数一致。
 const appColumns = `
 id, namespace, owner_user_id, secret_hash, name, description, homepage_url,
-client_type, redirect_uris, requested_perms, status,
+client_type, redirect_uris, requested_perms, status, experience_enabled,
 created_at, updated_at, deleted_at
 `
 
@@ -37,7 +37,7 @@ func scanApp(row pgx.Row, item string) (*model.OAuthApp, *errs.Error) {
 	var a model.OAuthApp
 	err := row.Scan(
 		&a.ID, &a.Namespace, &a.OwnerUserID, &a.SecretHash, &a.Name, &a.Description, &a.HomepageURL,
-		&a.ClientType, &a.RedirectURIs, &a.RequestedPerms, &a.Status,
+		&a.ClientType, &a.RedirectURIs, &a.RequestedPerms, &a.Status, &a.ExperienceEnabled,
 		&a.CreatedAt, &a.UpdatedAt, &a.DeletedAt,
 	)
 	if err != nil {
@@ -141,8 +141,8 @@ func ListAllApps(ctx context.Context) ([]*model.OAuthApp, *errs.Error) {
 const createAppSQL = `
 INSERT INTO apps (
     namespace, owner_user_id, secret_hash, name, description, homepage_url,
-    client_type, redirect_uris, requested_perms, status
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    client_type, redirect_uris, requested_perms, status, experience_enabled
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING ` + appColumns
 
 // CreateApp 新建应用；命名空间唯一性由数据库部分唯一索引保证，冲突返回 conflict。
@@ -161,7 +161,7 @@ func CreateApp(ctx context.Context, a *model.OAuthApp) *errs.Error {
 	}
 	created, err := scanApp(db.R.QueryRow(ctx, createAppSQL,
 		a.Namespace, a.OwnerUserID, a.SecretHash, a.Name, a.Description, a.HomepageURL,
-		a.ClientType, a.RedirectURIs, a.RequestedPerms, a.Status,
+		a.ClientType, a.RedirectURIs, a.RequestedPerms, a.Status, a.ExperienceEnabled,
 	), "应用")
 	if err != nil {
 		return err
@@ -176,16 +176,17 @@ func CreateApp(ctx context.Context, a *model.OAuthApp) *errs.Error {
 const updateAppSQL = `
 UPDATE apps
 SET
-    namespace       = $2,
-    owner_user_id   = $3,
-    secret_hash     = $4,
-    name            = $5,
-    description     = $6,
-    homepage_url    = $7,
-    client_type     = $8,
-    redirect_uris   = $9,
-    requested_perms = $10
-WHERE id = $1 AND deleted_at IS NULL AND updated_at = $11
+    namespace          = $2,
+    owner_user_id      = $3,
+    secret_hash        = $4,
+    name               = $5,
+    description        = $6,
+    homepage_url       = $7,
+    client_type        = $8,
+    redirect_uris      = $9,
+    requested_perms    = $10,
+    experience_enabled = $11
+WHERE id = $1 AND deleted_at IS NULL AND updated_at = $12
 RETURNING ` + appColumns
 
 const appExistsSQL = `SELECT EXISTS (SELECT 1 FROM apps WHERE id = $1 AND deleted_at IS NULL)`
@@ -278,7 +279,7 @@ func UpdateApp(
 
 	updated, err := scanApp(tx.QueryRow(ctx, updateAppSQL,
 		a.ID, a.Namespace, a.OwnerUserID, a.SecretHash, a.Name, a.Description, a.HomepageURL,
-		a.ClientType, a.RedirectURIs, a.RequestedPerms, expectedUpdatedAt,
+		a.ClientType, a.RedirectURIs, a.RequestedPerms, a.ExperienceEnabled, expectedUpdatedAt,
 	), "应用")
 	if err != nil {
 		return err

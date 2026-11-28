@@ -320,3 +320,16 @@ func NewUserUnbannedMessage() Message {
 		BeijingTime(),
 	))
 }
+
+// NewExperienceChangedMessage 构建经验变动的即时通知，只有摘要与结构化变动信息。
+func NewExperienceChangedMessage(delta int64, reason string) Message {
+	return Message{
+		Icon:  "sparkles",
+		Title: "经验变动",
+		Desc:  fmt.Sprintf("%+d 经验：%s", delta, reason),
+		Ext: map[string]any{
+			"delta":  delta,
+			"reason": reason,
+		},
+	}
+}

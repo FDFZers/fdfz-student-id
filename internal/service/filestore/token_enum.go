@@ -3,7 +3,7 @@
 
 // Built By: go install
 
-package model
+package filestore
 
 import (
 	"database/sql/driver"

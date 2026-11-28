@@ -19,6 +19,8 @@ const (
 	NotificationChannelEmail NotificationChannel = "email"
 	// NotificationChannelQQ is a NotificationChannel of type QQ.
 	NotificationChannelQQ NotificationChannel = "qq"
+	// NotificationChannelInstant is a NotificationChannel of type instant.
+	NotificationChannelInstant NotificationChannel = "instant"
 )
 
 var ErrInvalidNotificationChannel = fmt.Errorf("not a valid NotificationChannel, try [%s]", strings.Join(_NotificationChannelNames, ", "))
@@ -27,6 +29,7 @@ var _NotificationChannelNames = []string{
 	string(NotificationChannelInapp),
 	string(NotificationChannelEmail),
 	string(NotificationChannelQQ),
+	string(NotificationChannelInstant),
 }
 
 // NotificationChannelNames returns a list of possible string values of NotificationChannel.
@@ -42,6 +45,7 @@ func NotificationChannelValues() []NotificationChannel {
 		NotificationChannelInapp,
 		NotificationChannelEmail,
 		NotificationChannelQQ,
+		NotificationChannelInstant,
 	}
 }
 
@@ -58,9 +62,10 @@ func (x NotificationChannel) IsValid() bool {
 }
 
 var _NotificationChannelValue = map[string]NotificationChannel{
-	"inapp": NotificationChannelInapp,
-	"email": NotificationChannelEmail,
-	"qq":    NotificationChannelQQ,
+	"inapp":   NotificationChannelInapp,
+	"email":   NotificationChannelEmail,
+	"qq":      NotificationChannelQQ,
+	"instant": NotificationChannelInstant,
 }
 
 // ParseNotificationChannel attempts to convert a string to a NotificationChannel.

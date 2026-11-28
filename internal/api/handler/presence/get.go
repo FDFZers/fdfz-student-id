@@ -38,8 +38,15 @@ func getHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
+	loginStreak, err := presencesvc.GetLoginStreak(c.Request.Context(), targetID)
+	if err != nil {
+		return err
+	}
 	c.JSON(http.StatusOK, gin.H{
-		"presence":                   view,
+		"presence": &presenceWithLoginStreak{
+			View:        view,
+			LoginStreak: loginStreak,
+		},
 		"online_threshold_seconds":   presencesvc.OnlineThresholdSeconds,
 		"heartbeat_interval_seconds": presencesvc.HeartbeatIntervalSeconds,
 		"server_time":                time.Now().UTC(),

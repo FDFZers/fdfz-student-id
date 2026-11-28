@@ -14,9 +14,3 @@ type UserFollow struct {
 	FollowingID int64     `json:"following_id" db:"following_id"` // 被关注者
 	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 }
-
-// RelationList 关系列表的查询结果，不分页接口直接返回总数与用户列表。
-type RelationList struct {
-	Count int32
-	Users []*User
-}

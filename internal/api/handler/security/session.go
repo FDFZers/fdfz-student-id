@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"fdfz-student-id/internal/api/dto"
 	"fdfz-student-id/internal/api/httpx"
 	"fdfz-student-id/internal/api/middleware"
 	"fdfz-student-id/internal/errs"
@@ -16,6 +15,38 @@ import (
 	notificationsvc "fdfz-student-id/internal/service/notifications"
 	permsvc "fdfz-student-id/internal/service/perm"
 )
+
+// sessionInfo 是会话列表的响应项；不返回令牌哈希等敏感字段。
+type sessionInfo struct {
+	UUID          string     `json:"uuid"`
+	IsCurrent     bool       `json:"is_current"`
+	IsTemporary   bool       `json:"is_temporary"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+	LastUsedAt    *time.Time `json:"last_used_at"`
+	LastIP        *string    `json:"last_ip"`
+	LastUserAgent string     `json:"last_user_agent"`
+}
+
+// sessionInfos 把会话记录转换为响应项；currentID 为空时不标记当前会话。
+func sessionInfos(sessions []*model.UserSession, currentID *uuid.UUID) []sessionInfo {
+	results := make([]sessionInfo, 0, len(sessions))
+	for _, session := range sessions {
+		results = append(results, sessionInfo{
+			UUID:          session.UUID.String(),
+			IsCurrent:     currentID != nil && session.UUID == *currentID,
+			IsTemporary:   session.IsTemporary,
+			CreatedAt:     session.CreatedAt,
+			UpdatedAt:     session.UpdatedAt,
+			ExpiresAt:     session.ExpiresAt,
+			LastUsedAt:    session.LastUsedAt,
+			LastIP:        session.LastIP,
+			LastUserAgent: session.LastUserAgent,
+		})
+	}
+	return results
+}
 
 // currentSessionUUID 解析当前请求令牌所属的登录会话 UUID。
 // 注意：提权令牌在 SessionID 中携带会话 UUID，访问令牌则只有 JWT ID，故需回退到 claims.ID。
@@ -61,7 +92,7 @@ func serveUserSessionList(
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"sessions": dto.SessionInfos(sessions, currentID),
+		"sessions": sessionInfos(sessions, currentID),
 	})
 	return nil
 }
