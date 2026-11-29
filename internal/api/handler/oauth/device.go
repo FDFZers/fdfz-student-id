@@ -11,18 +11,12 @@ import (
 	oauthsvc "fdfz-student-id/internal/service/oauth"
 )
 
-type deviceCreateRequest struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
-}
-
 func deviceCreateHandler(c *gin.Context) *errs.Error {
-	var req deviceCreateRequest
-	if err := httpx.BindJSON(c, &req); err != nil {
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
 		return err
 	}
-
-	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), req.ClientID, req.ClientSecret)
+	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}

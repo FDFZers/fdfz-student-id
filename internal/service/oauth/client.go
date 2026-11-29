@@ -3,7 +3,6 @@ package oauth
 import (
 	"context"
 	"crypto/subtle"
-	"strconv"
 	"strings"
 
 	"fdfz-student-id/internal/errs"
@@ -13,17 +12,18 @@ import (
 	appsvc "fdfz-student-id/internal/service/app"
 )
 
-// AuthenticateClient 校验客户端身份；认证失败统一返回同一错误，防止 client_id 枚举。
+// AuthenticateClient 校验客户端身份；client_id 的值是应用 namespace，不是数字 app_id。
+// 认证失败统一返回同一错误，防止 client_id 枚举。
 func AuthenticateClient(
 	ctx context.Context,
-	clientID string,
+	appNamespace string,
 	clientSecret string,
 ) (*model.OAuthApp, *errs.Error) {
-	if clientID == "" {
+	if appNamespace == "" {
 		return nil, errs.InvalidTokenError().AppendDetails("客户端认证失败").Seal()
 	}
 
-	app, err := FindAppByClientID(ctx, clientID)
+	app, err := FindAppByClientID(ctx, appNamespace)
 	if err != nil {
 		return nil, err
 	}
@@ -39,10 +39,8 @@ func AuthenticateClient(
 	return app, nil
 }
 
+// FindAppByClientID 按 client_id 查询应用。client_id 只接受应用 namespace，不再把纯数字解析为 app_id。
 func FindAppByClientID(ctx context.Context, clientID string) (*model.OAuthApp, *errs.Error) {
-	if id, err := strconv.ParseInt(clientID, 10, 64); err == nil && id > 0 {
-		return appsvc.GetAppByID(ctx, id)
-	}
 	return appsvc.GetAppByNamespace(ctx, strings.TrimSpace(clientID))
 }
 
@@ -88,16 +86,17 @@ SELECT EXISTS (
 }
 
 // AuthenticateClientWithSecret 强制校验客户端密钥，用于只接受服务端调用的接口。
+// client_id 的值是应用 namespace，不是数字 app_id。
 func AuthenticateClientWithSecret(
 	ctx context.Context,
-	clientID string,
+	appNamespace string,
 	clientSecret string,
 ) (*model.OAuthApp, *errs.Error) {
-	if clientID == "" || clientSecret == "" {
+	if appNamespace == "" || clientSecret == "" {
 		return nil, errs.InvalidTokenError().AppendDetails("客户端认证失败").Seal()
 	}
 
-	app, err := FindAppByClientID(ctx, clientID)
+	app, err := FindAppByClientID(ctx, appNamespace)
 	if err != nil {
 		return nil, err
 	}

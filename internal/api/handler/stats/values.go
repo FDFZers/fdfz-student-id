@@ -21,15 +21,11 @@ type writeValueItem struct {
 }
 
 type writeValuesRequest struct {
-	ClientID     string           `json:"client_id"`
-	ClientSecret string           `json:"client_secret"`
-	Values       []writeValueItem `json:"values"`
+	Values []writeValueItem `json:"values"`
 }
 
 type clearValuesRequest struct {
-	ClientID     string   `json:"client_id"`
-	ClientSecret string   `json:"client_secret"`
-	Keys         []string `json:"keys"`
+	Keys []string `json:"keys"`
 }
 
 // writeValuesHandler 校验应用密钥与用户授权后批量写入统计值。
@@ -44,7 +40,11 @@ func writeValuesHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,11 @@ func clearValuesHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}

@@ -12,8 +12,6 @@ import (
 )
 
 type tokenRequest struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
 	Code         string `json:"code"`
 	CodeVerifier string `json:"code_verifier"` // 可选，授权时使用了 PKCE 才需要
 	RedirectURI  string `json:"redirect_uri"`  // 发起授权时显式传了 redirect_uri 的话必须原样回传
@@ -25,7 +23,11 @@ func tokenHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}
@@ -40,8 +42,6 @@ func tokenHandler(c *gin.Context) *errs.Error {
 }
 
 type refreshRequest struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
 	RefreshToken string `json:"refresh_token"`
 }
 
@@ -51,7 +51,11 @@ func refreshHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}
@@ -66,9 +70,7 @@ func refreshHandler(c *gin.Context) *errs.Error {
 }
 
 type deviceTokenRequest struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
-	DeviceCode   string `json:"device_code"`
+	DeviceCode string `json:"device_code"`
 }
 
 func deviceTokenHandler(c *gin.Context) *errs.Error {
@@ -77,7 +79,11 @@ func deviceTokenHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}
@@ -92,8 +98,6 @@ func deviceTokenHandler(c *gin.Context) *errs.Error {
 }
 
 type revokeRequest struct {
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
 	RefreshToken string `json:"refresh_token"`
 }
 
@@ -103,7 +107,11 @@ func revokeHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
-	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClient(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}

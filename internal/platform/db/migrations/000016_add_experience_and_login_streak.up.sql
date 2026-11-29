@@ -70,7 +70,7 @@ ALTER TABLE apps
 -- 经验读取权限
 --   user.experience.amount.read   读取自己的等级与经验总量，可被 OAuth 应用申请
 --   users.experience.amount.read  读取他人的等级与经验总量
---   user.experience.log.read      读取自己的经验变动记录，可被 OAuth 应用申请
+--   user.experience.log.read      读取自己的经验变动记录
 --   users.experience.log.read     读取他人的经验变动记录
 -- 继承：users.* → user.*
 -- 普通用户组通过 user.** 自动获得个人权限，另授予他人经验总量读取权限。
@@ -94,7 +94,7 @@ $$
         VALUES
             (core_app_id, 'user.experience.amount.read', '读取个人等级与经验总量', true),
             (core_app_id, 'users.experience.amount.read', '读取他人等级与经验总量', false),
-            (core_app_id, 'user.experience.log.read', '读取个人经验变动记录', true),
+            (core_app_id, 'user.experience.log.read', '读取个人经验变动记录', false),
             (core_app_id, 'users.experience.log.read', '读取他人经验变动记录', false)
         ON CONFLICT (app_id, value) DO UPDATE
             SET description = EXCLUDED.description,

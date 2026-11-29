@@ -19,18 +19,18 @@ type grantRequest struct {
 	Reason string `json:"reason"`
 }
 
-// grantHandler 从 Authorization 头校验应用密钥，并校验管理员开关与用户授权后增加用户经验。
+// grantHandler 从 Authorization 头校验应用密钥（用户名为 app namespace），并校验管理员开关与用户授权后增加用户经验。
 func grantHandler(c *gin.Context) *errs.Error {
 	userID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
 
-	clientID, clientSecret, ok := c.Request.BasicAuth()
-	if !ok {
-		return errs.InvalidTokenError().AppendDetails("客户端认证失败").Seal()
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
 	}
-	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), clientID, clientSecret)
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}

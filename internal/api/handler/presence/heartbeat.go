@@ -16,9 +16,7 @@ import (
 )
 
 type heartbeatRequest struct {
-	UserID       int64  `json:"user_id"`
-	ClientID     string `json:"client_id"`
-	ClientSecret string `json:"client_secret"`
+	UserID int64 `json:"user_id"`
 }
 
 type heartbeatActor struct {
@@ -45,10 +43,9 @@ func heartbeatHandler(c *gin.Context) *errs.Error {
 	return nil
 }
 
-// resolveHeartbeatActor 解析三种认证方式：
+// resolveHeartbeatActor 解析两种认证方式：
 //  1. Bearer 用户令牌 / OAuth 令牌；
-//  2. HTTP Basic 应用密钥 + body user_id；
-//  3. body client_id / client_secret + user_id（兼容项目已有应用接口风格）。
+//  2. HTTP Basic 应用密钥（用户名为 app namespace）+ body user_id。
 func resolveHeartbeatActor(c *gin.Context) (*heartbeatActor, *errs.Error) {
 	authHeader := c.GetHeader("Authorization")
 	bearer := strings.HasPrefix(authHeader, "Bearer ")
@@ -67,15 +64,15 @@ func resolveHeartbeatActor(c *gin.Context) (*heartbeatActor, *errs.Error) {
 	}
 
 	if basic {
-		clientID, clientSecret, ok := c.Request.BasicAuth()
-		if !ok {
-			return nil, errs.InvalidTokenError().AppendDetails("客户端认证失败")
+		appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+		if err != nil {
+			return nil, err
 		}
 		var req heartbeatRequest
 		if err := httpx.BindJSON(c, &req); err != nil {
 			return nil, err
 		}
-		return actorFromSecret(c, clientID, clientSecret, req.UserID)
+		return actorFromSecret(c, appNamespace, clientSecret, req.UserID)
 	}
 
 	// 浏览器可能通过 access_token Cookie 携带用户令牌。
@@ -83,11 +80,7 @@ func resolveHeartbeatActor(c *gin.Context) (*heartbeatActor, *errs.Error) {
 		return actorFromToken(claims)
 	}
 
-	var req heartbeatRequest
-	if err := httpx.BindJSON(c, &req); err != nil {
-		return nil, err
-	}
-	return actorFromSecret(c, req.ClientID, req.ClientSecret, req.UserID)
+	return nil, errs.InvalidTokenError().AppendDetails("未提供有效的认证信息")
 }
 
 func actorFromToken(claims *model.RegisteredTokenClaims) (*heartbeatActor, *errs.Error) {
@@ -108,11 +101,11 @@ func actorFromToken(claims *model.RegisteredTokenClaims) (*heartbeatActor, *errs
 	}
 }
 
-func actorFromSecret(c *gin.Context, clientID, clientSecret string, userID int64) (*heartbeatActor, *errs.Error) {
+func actorFromSecret(c *gin.Context, appNamespace, clientSecret string, userID int64) (*heartbeatActor, *errs.Error) {
 	if userID <= 0 {
 		return nil, errs.BadRequestError().AppendDetails("用户 ID 格式错误")
 	}
-	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), clientID, clientSecret)
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return nil, err
 	}

@@ -12,17 +12,15 @@ import (
 	oauthsvc "fdfz-student-id/internal/service/oauth"
 )
 
-// appSendRequest 是第三方应用发送通知的请求体；来源应用固定为客户端密钥认证通过的应用。
+// appSendRequest 是第三方应用发送通知的请求体；来源应用固定为 Authorization Basic 认证通过的应用。
 type appSendRequest struct {
-	ClientID     string         `json:"client_id"`
-	ClientSecret string         `json:"client_secret"`
-	UserID       int64          `json:"user_id"`
-	Channels     []string       `json:"channels"` // 可选，缺省只发站内通知
-	Icon         string         `json:"icon"`
-	Title        string         `json:"title"`
-	Desc         string         `json:"desc"`
-	Content      string         `json:"content"` // Markdown 正文；仅即时通知时可省略
-	Ext          map[string]any `json:"ext"`
+	UserID   int64          `json:"user_id"`
+	Channels []string       `json:"channels"` // 可选，缺省只发站内通知
+	Icon     string         `json:"icon"`
+	Title    string         `json:"title"`
+	Desc     string         `json:"desc"`
+	Content  string         `json:"content"` // Markdown 正文；仅即时通知时可省略
+	Ext      map[string]any `json:"ext"`
 }
 
 // appSendHandler 校验应用客户端密钥与用户授权后发送通知。
@@ -35,7 +33,11 @@ func appSendHandler(c *gin.Context) *errs.Error {
 		return errs.BadRequestError().AppendDetails("用户 ID 格式错误")
 	}
 
-	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), req.ClientID, req.ClientSecret)
+	appNamespace, clientSecret, err := httpx.AppBasicAuth(c)
+	if err != nil {
+		return err
+	}
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), appNamespace, clientSecret)
 	if err != nil {
 		return err
 	}
