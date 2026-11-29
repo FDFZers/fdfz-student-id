@@ -108,7 +108,7 @@ func setProfileImageHandler(c *gin.Context, kind profileImageKind) *errs.Error {
 // authorizeProfileImage 校验设置资料图片的权限与目标用户存在性，返回目标用户 ID。
 func authorizeProfileImage(c *gin.Context) (int64, *errs.Error) {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -178,7 +178,7 @@ func reuseProfileImageHandler(c *gin.Context, kind profileImageKind) *errs.Error
 func serveProfileImage(c *gin.Context, kind profileImageKind) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -214,7 +214,7 @@ func serveProfileImage(c *gin.Context, kind profileImageKind) *errs.Error {
 func deleteProfileImageHandler(c *gin.Context, kind profileImageKind) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

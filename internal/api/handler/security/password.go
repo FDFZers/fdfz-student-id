@@ -119,7 +119,7 @@ type adminResetPasswordReq struct {
 func resetUserPasswordHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}

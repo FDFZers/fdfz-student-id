@@ -35,7 +35,7 @@ func setPinsHandler(c *gin.Context) *errs.Error {
 
 // pinHandler 置顶单个统计项；可选 position 指定插入位置，缺省追加到末尾。
 func pinHandler(c *gin.Context) *errs.Error {
-	definitionID, err := httpx.ParseID(c, "id", "统计项")
+	definitionID, err := httpx.ParseID(c, "definitionID", "统计项")
 	if err != nil {
 		return err
 	}
@@ -59,7 +59,7 @@ func pinHandler(c *gin.Context) *errs.Error {
 
 // movePinHandler 调整已置顶统计项的位置。
 func movePinHandler(c *gin.Context) *errs.Error {
-	definitionID, err := httpx.ParseID(c, "id", "统计项")
+	definitionID, err := httpx.ParseID(c, "definitionID", "统计项")
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func movePinHandler(c *gin.Context) *errs.Error {
 
 // unpinHandler 取消单个统计项置顶。
 func unpinHandler(c *gin.Context) *errs.Error {
-	definitionID, err := httpx.ParseID(c, "id", "统计项")
+	definitionID, err := httpx.ParseID(c, "definitionID", "统计项")
 	if err != nil {
 		return err
 	}

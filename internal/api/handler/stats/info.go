@@ -30,7 +30,7 @@ func infoHandler(c *gin.Context) *errs.Error {
 
 func userInfoHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetUserID, err := httpx.ParseID(c, "id", "用户")
+	targetUserID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func sidebarHandler(c *gin.Context) *errs.Error {
 
 func userSidebarHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetUserID, err := httpx.ParseID(c, "id", "用户")
+	targetUserID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}

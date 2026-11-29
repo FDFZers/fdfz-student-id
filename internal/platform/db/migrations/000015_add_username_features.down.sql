@@ -16,15 +16,11 @@ $$
             DELETE FROM role_permissions
             WHERE role_id IN (SELECT id FROM roles WHERE app_id = core_app_id)
               AND permission IN (
-                  'student_id:user.username.read.history',
-                  'student_id:users.username.read.history',
                   'student_id:users.profile.update.username'
               );
 
             DELETE FROM user_permission_grants
             WHERE permission IN (
-                'student_id:user.username.read.history',
-                'student_id:users.username.read.history',
                 'student_id:users.profile.update.username'
             );
 
@@ -35,8 +31,6 @@ $$
                     SELECT array_agg(p)
                     FROM unnest(permissions) AS t(p)
                     WHERE p NOT IN (
-                        'student_id:user.username.read.history',
-                        'student_id:users.username.read.history',
                         'student_id:users.profile.update.username'
                     )
                 ),
@@ -46,8 +40,6 @@ $$
                 SELECT 1
                 FROM unnest(permissions) AS t(p)
                 WHERE p IN (
-                    'student_id:user.username.read.history',
-                    'student_id:users.username.read.history',
                     'student_id:users.profile.update.username'
                 )
             );
@@ -58,8 +50,6 @@ $$
                     SELECT array_agg(p)
                     FROM unnest(requested_perms) AS t(p)
                     WHERE p NOT IN (
-                        'student_id:user.username.read.history',
-                        'student_id:users.username.read.history',
                         'student_id:users.profile.update.username'
                     )
                 ),
@@ -69,8 +59,6 @@ $$
                 SELECT 1
                 FROM unnest(requested_perms) AS t(p)
                 WHERE p IN (
-                    'student_id:user.username.read.history',
-                    'student_id:users.username.read.history',
                     'student_id:users.profile.update.username'
                 )
             );
@@ -90,8 +78,6 @@ $$
             DELETE FROM permission_defs
             WHERE app_id = core_app_id
               AND value IN (
-                  'user.username.read.history',
-                  'users.username.read.history',
                   'users.profile.update.username'
               );
         END IF;

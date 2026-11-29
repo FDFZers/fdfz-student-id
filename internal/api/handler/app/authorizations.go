@@ -16,7 +16,7 @@ import (
 // listAuthorizationsHandler 查看授权记录：查自己需 oauth.read，查他人需 oauths.read。
 func listAuthorizationsHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

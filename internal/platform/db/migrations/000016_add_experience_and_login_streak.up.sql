@@ -68,8 +68,8 @@ ALTER TABLE apps
 
 -- =============================================
 -- 经验读取权限
---   user.experience.amount.read   读取自己的等级与经验总量，可被 OAuth 应用申请
---   users.experience.amount.read  读取他人的等级与经验总量
+--   user.experience.info.read   读取自己的等级与经验信息，可被 OAuth 应用申请
+--   users.experience.info.read  读取他人的等级与经验信息
 --   user.experience.log.read      读取自己的经验变动记录
 --   users.experience.log.read     读取他人的经验变动记录
 -- 继承：users.* → user.*
@@ -92,8 +92,8 @@ $$
 
         INSERT INTO permission_defs (app_id, value, description, requestable)
         VALUES
-            (core_app_id, 'user.experience.amount.read', '读取个人等级与经验总量', true),
-            (core_app_id, 'users.experience.amount.read', '读取他人等级与经验总量', false),
+            (core_app_id, 'user.experience.info.read', '读取个人等级与经验信息', true),
+            (core_app_id, 'users.experience.info.read', '读取他人等级与经验信息', false),
             (core_app_id, 'user.experience.log.read', '读取个人经验变动记录', false),
             (core_app_id, 'users.experience.log.read', '读取他人经验变动记录', false)
         ON CONFLICT (app_id, value) DO UPDATE
@@ -106,9 +106,9 @@ $$
         FROM permission_defs other_def
                  JOIN permission_defs self_def
                       ON self_def.app_id = other_def.app_id
-                          AND self_def.value = 'user.experience.amount.read'
+                          AND self_def.value = 'user.experience.info.read'
         WHERE other_def.app_id = core_app_id
-          AND other_def.value = 'users.experience.amount.read'
+          AND other_def.value = 'users.experience.info.read'
         ON CONFLICT (permission_id, implied_permission_id) DO NOTHING;
 
         -- 读取他人经验变动记录 → 读取自己经验变动记录
@@ -123,7 +123,7 @@ $$
         ON CONFLICT (permission_id, implied_permission_id) DO NOTHING;
 
         INSERT INTO role_permissions (role_id, permission)
-        SELECT r.id, 'student_id:users.experience.amount.read'
+        SELECT r.id, 'student_id:users.experience.info.read'
         FROM roles r
         WHERE r.app_id = core_app_id
           AND r.name IN ('user', 'reviewer')

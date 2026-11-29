@@ -24,11 +24,11 @@ func getUserProfileByUsernameHandler(c *gin.Context) *errs.Error {
 	return respondUserProfile(c, claims, targetUser)
 }
 
-// getUserProfileByIDHandler 按用户 ID 查询用户资料；未带 :id 路径参数时查询当前登录用户。
+// getUserProfileByIDHandler 按用户 ID 查询用户资料；未带 :userID 路径参数时查询当前登录用户。
 // 已注销用户由 usersJSON 返回最小化标识（非管理员）或正常字段（管理员）。
 func getUserProfileByIDHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

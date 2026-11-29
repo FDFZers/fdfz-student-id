@@ -47,9 +47,9 @@ func ParseID(c *gin.Context, name, item string) (int64, *errs.Error) {
 	return id, nil
 }
 
-// ParseUserID 解析可选的目标用户 ID：param 为空时返回 selfID（表示操作自己）。
-func ParseUserID(c *gin.Context, selfID int64, param string) (int64, *errs.Error) {
-	str := c.Param(param)
+// ParseUserID 解析可选的 userID 路径参数：未提供时返回 selfID（表示操作自己）。
+func ParseUserID(c *gin.Context, selfID int64) (int64, *errs.Error) {
+	str := c.Param("userID")
 	if str == "" {
 		return selfID, nil
 	}

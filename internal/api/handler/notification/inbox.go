@@ -102,7 +102,7 @@ func listHandler(c *gin.Context) *errs.Error {
 func getHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	id, err := httpx.ParseID(c, "id", "通知")
+	id, err := httpx.ParseID(c, "notificationID", "通知")
 	if err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func getHandler(c *gin.Context) *errs.Error {
 func markReadHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	id, err := httpx.ParseID(c, "id", "通知")
+	id, err := httpx.ParseID(c, "notificationID", "通知")
 	if err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func markAllReadHandler(c *gin.Context) *errs.Error {
 func deleteHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	id, err := httpx.ParseID(c, "id", "通知")
+	id, err := httpx.ParseID(c, "notificationID", "通知")
 	if err != nil {
 		return err
 	}

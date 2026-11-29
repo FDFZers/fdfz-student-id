@@ -101,7 +101,7 @@ func serveUserSessionList(
 func listSessionsHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	selfID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	selfID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func listSessionsHandler(c *gin.Context) *errs.Error {
 func revokeSessionsHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	selfID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	selfID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -170,7 +170,7 @@ func revokeSessionsHandler(c *gin.Context) *errs.Error {
 func revokeSessionHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	selfID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	selfID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -189,7 +189,7 @@ func revokeSessionHandler(c *gin.Context) *errs.Error {
 	}
 
 	// 解析会话 ID 并校验归属与有效性
-	sessionID, e := uuid.Parse(c.Param("id"))
+	sessionID, e := uuid.Parse(c.Param("sessionID"))
 	if e != nil {
 		return errs.BadRequestError().AppendDetails("会话 ID 格式错误")
 	}

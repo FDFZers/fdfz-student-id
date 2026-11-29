@@ -23,12 +23,10 @@ import (
 // 查自己需要 user.ban.read，查他人需要 users.ban.read；无封禁时返回 banned=false。
 func getUserBanHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
-
-	// 先判权限再查存在性，避免用 404/403 差异探测用户是否存在。
 
 	var allowed bool
 	if targetID == claims.UserID {
@@ -62,7 +60,7 @@ type banUserReq struct {
 // banUserHandler 封禁指定用户并记录审计日志；不能封禁自己或拥有写权限的账号。
 func banUserHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -128,7 +126,7 @@ func banUserHandler(c *gin.Context) *errs.Error {
 // 注意：不能解封自己；对未封禁用户执行不会报错（幂等）。
 func unbanUserHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

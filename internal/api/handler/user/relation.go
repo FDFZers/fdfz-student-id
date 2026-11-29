@@ -21,15 +21,15 @@ import (
 // ---------------------------------------------------------------------------
 
 // followUserHandler 关注用户：校验权限、目标用户存在后写入关注关系，并返回更新后的关注关系。
-// 内部接口可通过 :userID 代他人关注，此时需要 users.relation.write；自己关注需要 user.relation.write。
+// 内部接口可通过 :userID/:targetUserID 代他人关注，此时需要 users.relation.write；自己关注需要 user.relation.write。
 func followUserHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	selfID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	selfID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseID(c, "targetUserID", "用户")
 	if err != nil {
 		return err
 	}
@@ -61,15 +61,15 @@ func followUserHandler(c *gin.Context) *errs.Error {
 }
 
 // unfollowUserHandler 取消关注：校验权限、目标用户存在后删除关注关系，并返回更新后的关注关系。
-// 未关注时视为成功（幂等）；内部接口可通过 :userID 代他人取消关注。
+// 未关注时视为成功（幂等）；内部接口可通过 :userID/:targetUserID 代他人取消关注。
 func unfollowUserHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
-	selfID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	selfID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseID(c, "targetUserID", "用户")
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func unfollowUserHandler(c *gin.Context) *errs.Error {
 // 需要 user.relation.read 权限；目标用户不存在时返回 404。
 func getFollowStatusHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
@@ -246,7 +246,7 @@ func resolveFollowListTarget(
 	c *gin.Context,
 	claims *model.RegisteredTokenClaims,
 ) (*model.User, *errs.Error) {
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return nil, err
 	}

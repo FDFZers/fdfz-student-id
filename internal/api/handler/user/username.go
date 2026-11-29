@@ -10,11 +10,11 @@ import (
 	usersvc "fdfz-student-id/internal/service/user"
 )
 
-// getUsernameHistoryHandler 返回目标用户曾使用过的用户名；未带 id 时读取当前用户。
-// 读取自己需 user.username.read.history，读取他人需 users.username.read.history。
+// getUsernameHistoryHandler 返回目标用户曾使用过的用户名；未带 userID 时读取当前用户。
+// 读取自己需 user.profile.read.basic，读取他人需 users.profile.read.basic。
 func getUsernameHistoryHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

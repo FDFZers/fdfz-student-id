@@ -14,29 +14,34 @@ import (
 	statsvc "fdfz-student-id/internal/service/stats"
 )
 
-// InitRoutes 注册统计数据用户侧与应用写入路由。
-func InitRoutes(api *gin.RouterGroup) {
-	s := api.Group("/stats")
+// InitRoutes 注册统计数据路由：api 只包含 requestable 的个人读取与应用写入，其余放 internal。
+func InitRoutes(api, internal *gin.RouterGroup) {
+	a := api.Group("/stats")
+	i := internal.Group("/stats")
 
-	// 静态路径先注册，避免被 /info/:id 或 /values/:userID 抢占。
-	s.GET("/info", middleware.RequirePermission(permsvc.PermUserStatsRead), httpx.Wrap("统计数据获取失败", infoHandler))
-	s.GET("/info/sidebar", middleware.RequirePermission(permsvc.PermUserStatsRead), httpx.Wrap("置顶统计获取失败", sidebarHandler))
-	s.GET("/info/:id", middleware.RequireToken(), httpx.Wrap("统计数据获取失败", userInfoHandler))
-	s.GET("/info/:id/sidebar", middleware.RequireToken(), httpx.Wrap("置顶统计获取失败", userSidebarHandler))
+	// 自己的统计读取（user.stats.read 可申请）
+	a.GET("/info", middleware.RequirePermission(permsvc.PermUserStatsRead), httpx.Wrap("统计数据获取失败", infoHandler))
+	a.GET("/info/sidebar", middleware.RequirePermission(permsvc.PermUserStatsRead), httpx.Wrap("置顶统计获取失败", sidebarHandler))
 
-	s.PUT("/pin", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶设置失败", setPinsHandler))
-	s.POST("/pins/:id", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶设置失败", pinHandler))
-	s.PUT("/pins/:id", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶排序失败", movePinHandler))
-	s.DELETE("/pins/:id", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("取消置顶失败", unpinHandler))
+	// 应用密钥写入不依赖用户权限，保留在 api。
+	a.POST("/values/:userID", middleware.LimitSize(64<<10), httpx.Wrap("统计值写入失败", writeValuesHandler))
+	a.DELETE("/values/:userID", middleware.LimitSize(64<<10), httpx.Wrap("统计值清除失败", clearValuesHandler))
 
-	s.PATCH("/visibility/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("统计可见性设置失败", setVisibilityHandler))
-	s.DELETE("/visibility/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("统计可见性重置失败", resetVisibilityHandler))
-	s.GET("/visibilities/:userID/:definitionID", middleware.RequireToken(), httpx.Wrap("统计可见性获取失败", getVisibilityHandler))
+	// 指定其他用户、管理侧列表与非 requestable 的个人写操作放 internal。
+	i.GET("/info/:userID", middleware.RequireToken(), httpx.Wrap("统计数据获取失败", userInfoHandler))
+	i.GET("/info/:userID/sidebar", middleware.RequireToken(), httpx.Wrap("置顶统计获取失败", userSidebarHandler))
 
-	s.GET("/values", middleware.RequireToken(), httpx.Wrap("统计值获取失败", listValuesHandler))
-	s.GET("/values/:userID", middleware.RequireToken(), httpx.Wrap("统计值获取失败", userValuesHandler))
-	s.POST("/values/:userID", middleware.LimitSize(64<<10), httpx.Wrap("统计值写入失败", writeValuesHandler))
-	s.DELETE("/values/:userID", middleware.LimitSize(64<<10), httpx.Wrap("统计值清除失败", clearValuesHandler))
+	i.PUT("/pin", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶设置失败", setPinsHandler))
+	i.POST("/pins/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶设置失败", pinHandler))
+	i.PUT("/pins/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("置顶排序失败", movePinHandler))
+	i.DELETE("/pins/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("取消置顶失败", unpinHandler))
+
+	i.PATCH("/visibility/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("统计可见性设置失败", setVisibilityHandler))
+	i.DELETE("/visibility/:definitionID", middleware.RequirePermission(permsvc.PermUserStatsWrite), httpx.Wrap("统计可见性重置失败", resetVisibilityHandler))
+	i.GET("/visibilities/:userID/:definitionID", middleware.RequireToken(), httpx.Wrap("统计可见性获取失败", getVisibilityHandler))
+
+	i.GET("/values", middleware.RequireToken(), httpx.Wrap("统计值获取失败", listValuesHandler))
+	i.GET("/values/:userID", middleware.RequireToken(), httpx.Wrap("统计值获取失败", userValuesHandler))
 }
 
 // respondPins 返回用户当前的置顶列表，供所有置顶相关接口复用。

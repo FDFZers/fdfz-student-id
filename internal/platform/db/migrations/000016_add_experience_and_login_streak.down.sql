@@ -13,15 +13,15 @@ $$
 
         IF core_app_id IS NOT NULL THEN
             DELETE FROM role_permissions
-            WHERE permission = 'student_id:users.experience.amount.read';
+            WHERE permission = 'student_id:users.experience.info.read';
 
             DELETE FROM permission_implies
             WHERE permission_id IN (
                 SELECT id FROM permission_defs
                 WHERE app_id = core_app_id
                   AND value IN (
-                      'user.experience.amount.read',
-                      'users.experience.amount.read',
+                      'user.experience.info.read',
+                      'users.experience.info.read',
                       'user.experience.log.read',
                       'users.experience.log.read'
                   )
@@ -30,8 +30,8 @@ $$
                 SELECT id FROM permission_defs
                 WHERE app_id = core_app_id
                   AND value IN (
-                      'user.experience.amount.read',
-                      'users.experience.amount.read',
+                      'user.experience.info.read',
+                      'users.experience.info.read',
                       'user.experience.log.read',
                       'users.experience.log.read'
                   )
@@ -40,8 +40,8 @@ $$
             DELETE FROM permission_defs
             WHERE app_id = core_app_id
               AND value IN (
-                  'user.experience.amount.read',
-                  'users.experience.amount.read',
+                  'user.experience.info.read',
+                  'users.experience.info.read',
                   'user.experience.log.read',
                   'users.experience.log.read'
               );

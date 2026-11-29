@@ -21,11 +21,11 @@ import (
 	"fdfz-student-id/internal/validation"
 )
 
-// bindingTargetID 解析绑定接口的目标用户：未带 :id 时返回当前用户，带 :id 时校验目标用户存在。
+// bindingTargetID 解析绑定接口的目标用户：未带 :userID 时返回当前用户，带 :userID 时校验目标用户存在。
 // 自己与他人的读取权限由路由中间件区分，这里只负责解析 ID 并避免用 404/403 差异探测用户。
 func bindingTargetID(c *gin.Context) (int64, *errs.Error) {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -116,7 +116,7 @@ type setBindingEmailReq struct {
 // setBindingEmailHandler 管理员直接设置目标用户的邮箱绑定，绕过邮箱验证码校验。
 func setBindingEmailHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func setBindingEmailHandler(c *gin.Context) *errs.Error {
 // deleteBindingEmailHandler 管理员删除目标用户的邮箱绑定。
 func deleteBindingEmailHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
@@ -193,7 +193,7 @@ type setBindingQQReq struct {
 // setBindingQQHandler 管理员直接设置目标用户的 QQ 绑定，绕过 QQ 消息验证码校验。
 func setBindingQQHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
@@ -245,7 +245,7 @@ func setBindingQQHandler(c *gin.Context) *errs.Error {
 // deleteBindingQQHandler 管理员删除目标用户的 QQ 绑定。
 func deleteBindingQQHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}

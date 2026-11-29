@@ -20,7 +20,7 @@ const (
 	PermUserProfileReadAbout          = "student_id:user.profile.read.about"
 	PermUserProfileReadVisibilities   = "student_id:user.profile.read.visibilities"
 	PermUserPresenceRead              = "student_id:user.presence.read"
-	PermUserExperienceAmountRead      = "student_id:user.experience.amount.read"
+	PermUserExperienceInfoRead        = "student_id:user.experience.info.read"
 	PermUserExperienceLogRead         = "student_id:user.experience.log.read"
 	PermUserProfileUpdateBasic        = "student_id:user.profile.update.basic"
 	PermUserProfileUpdateAbout        = "student_id:user.profile.update.about"
@@ -29,7 +29,7 @@ const (
 	PermUsersProfileReadBasic           = "student_id:users.profile.read.basic"
 	PermUsersPresenceReadAllowed        = "student_id:users.presence.read.allowed"
 	PermUsersPresenceRead               = "student_id:users.presence.read"
-	PermUsersExperienceAmountRead       = "student_id:users.experience.amount.read"
+	PermUsersExperienceInfoRead         = "student_id:users.experience.info.read"
 	PermUsersExperienceLogRead          = "student_id:users.experience.log.read"
 	PermUsersProfileReadIdentity        = "student_id:users.profile.read.identity"
 	PermUsersProfileReadRealNameAllowed = "student_id:users.profile.read.real_name.allowed"
@@ -41,9 +41,6 @@ const (
 	PermUsersProfileUpdateIdentity      = "student_id:users.profile.update.identity"
 	PermUsersProfileUpdateAbout         = "student_id:users.profile.update.about"
 	PermUsersProfileUpdateVisibilities  = "student_id:users.profile.update.visibilities"
-
-	PermUserUsernameHistoryRead  = "student_id:user.username.read.history"
-	PermUsersUsernameHistoryRead = "student_id:users.username.read.history"
 )
 
 // 用户封禁

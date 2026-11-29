@@ -15,7 +15,7 @@ import (
 func getHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 	c.Request = c.Request.WithContext(usersvc.WithFollowRelationshipCache(c.Request.Context()))
-	targetID, err := httpx.ParseID(c, "userID", "用户")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

@@ -22,7 +22,7 @@ func getRegisterRequestHandler(c *gin.Context) *errs.Error {
 		return errs.PermissionDeniedError().AppendDetails("权限不足").Seal()
 	}
 
-	id, err := validation.ParseUUID(c.Param("id"), "注册请求 ID")
+	id, err := validation.ParseUUID(c.Param("requestID"), "注册请求 ID")
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func getRegisterRequestProofImageHandler(c *gin.Context) *errs.Error {
 		return errs.PermissionDeniedError().AppendDetails("权限不足").Seal()
 	}
 
-	id, err := validation.ParseUUID(c.Param("id"), "注册请求 ID")
+	id, err := validation.ParseUUID(c.Param("requestID"), "注册请求 ID")
 	if err != nil {
 		return err
 	}

@@ -28,15 +28,15 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	self.GET("/binding/qq", middleware.RequirePermission(permsvc.PermBindingReadQQ), httpx.Wrap("绑定 QQ 获取失败", getBindingQQHandler))
 
 	// 绑定信息管理：查询他人使用 bindings.read.*，设置或删除使用 bindings.write
-	group.GET("/binding/:id/status", middleware.RequirePermission(permsvc.PermBindingsReadStatus), httpx.Wrap("绑定状态获取失败", getBindingStatusHandler))
-	group.GET("/binding/:id/email", middleware.RequirePermission(permsvc.PermBindingsReadEmail), httpx.Wrap("绑定邮箱获取失败", getBindingEmailHandler))
-	group.GET("/binding/:id/qq", middleware.RequirePermission(permsvc.PermBindingsReadQQ), httpx.Wrap("绑定 QQ 获取失败", getBindingQQHandler))
+	group.GET("/binding/:userID/status", middleware.RequirePermission(permsvc.PermBindingsReadStatus), httpx.Wrap("绑定状态获取失败", getBindingStatusHandler))
+	group.GET("/binding/:userID/email", middleware.RequirePermission(permsvc.PermBindingsReadEmail), httpx.Wrap("绑定邮箱获取失败", getBindingEmailHandler))
+	group.GET("/binding/:userID/qq", middleware.RequirePermission(permsvc.PermBindingsReadQQ), httpx.Wrap("绑定 QQ 获取失败", getBindingQQHandler))
 
 	// 管理员直接设置或删除他人的绑定，绕过验证码校验
-	group.PUT("/binding/:id/email", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定邮箱设置失败", setBindingEmailHandler))
-	group.DELETE("/binding/:id/email", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定邮箱删除失败", deleteBindingEmailHandler))
-	group.PUT("/binding/:id/qq", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定 QQ 设置失败", setBindingQQHandler))
-	group.DELETE("/binding/:id/qq", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定 QQ 删除失败", deleteBindingQQHandler))
+	group.PUT("/binding/:userID/email", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定邮箱设置失败", setBindingEmailHandler))
+	group.DELETE("/binding/:userID/email", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定邮箱删除失败", deleteBindingEmailHandler))
+	group.PUT("/binding/:userID/qq", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定 QQ 设置失败", setBindingQQHandler))
+	group.DELETE("/binding/:userID/qq", middleware.RequirePermission(permsvc.PermBindingsWrite), httpx.Wrap("绑定 QQ 删除失败", deleteBindingQQHandler))
 
 	// 登录二次验证开关：查询只要求访问令牌，修改要求提权令牌；仅影响登录流程，提权仍强制校验
 	group.GET("/2fa", middleware.RequireUserToken(), httpx.Wrap("二次验证设置获取失败", getTwoFactorSettingHandler))
@@ -63,16 +63,16 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 
 	// 修改密码、注销账号与管理员删除用户
 	group.POST("/password/change", middleware.RequireStepupToken(), httpx.Wrap("修改密码失败", changePasswordHandler))
-	group.PUT("/password/reset/:id", middleware.RequirePermission(permsvc.PermUsersPasswordWrite), httpx.Wrap("密码重置失败", resetUserPasswordHandler))
+	group.PUT("/password/reset/:userID", middleware.RequirePermission(permsvc.PermUsersPasswordWrite), httpx.Wrap("密码重置失败", resetUserPasswordHandler))
 	group.DELETE("/account", middleware.RequireStepupToken(), httpx.Wrap("账号注销失败", deleteAccountHandler))
-	group.DELETE("/profile/:id", middleware.RequirePermission(permsvc.PermUsersDelete), httpx.Wrap("用户删除失败", deleteUserHandler))
+	group.DELETE("/profile/:userID", middleware.RequirePermission(permsvc.PermUsersDelete), httpx.Wrap("用户删除失败", deleteUserHandler))
 
 	// 会话列表与撤销：会话列表只要求访问令牌，撤销要求提权令牌
 	group.GET("/session", middleware.RequireToken(), httpx.Wrap("会话列表获取失败", listSessionsHandler))
 	group.DELETE("/session", middleware.RequireStepupToken(), httpx.Wrap("会话撤销失败", revokeSessionsHandler))
-	group.DELETE("/session/:id", middleware.RequireStepupToken(), httpx.Wrap("会话撤销失败", revokeSessionHandler))
+	group.DELETE("/session/:sessionID", middleware.RequireStepupToken(), httpx.Wrap("会话撤销失败", revokeSessionHandler))
 
 	group.GET("/sessions/:userID", middleware.RequireToken(), httpx.Wrap("会话列表获取失败", listSessionsHandler))
 	group.DELETE("/sessions/:userID", middleware.RequireToken(), httpx.Wrap("会话撤销失败", revokeSessionsHandler))
-	group.DELETE("/sessions/:userID/:id", middleware.RequireToken(), httpx.Wrap("会话撤销失败", revokeSessionHandler))
+	group.DELETE("/sessions/:userID/:sessionID", middleware.RequireToken(), httpx.Wrap("会话撤销失败", revokeSessionHandler))
 }

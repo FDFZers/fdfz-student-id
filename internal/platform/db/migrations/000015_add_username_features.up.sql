@@ -3,8 +3,7 @@ BEGIN;
 -- =============================================
 -- 用户名功能
 --   user_username_changes：自助改名历史，用于 365 天 2 次配额与曾用名查询
---   user.username.read.history：读取个人曾用名，OAuth 应用可申请
---   users.username.read.history：读取他人曾用名，仅管理端使用
+--   曾用用户名读取复用 user.profile.read.basic
 --   users.profile.update.username：修改他人用户名，仅管理端使用
 -- 普通用户组通过 user.**、admin 组通过 student_id:** 自动获得对应权限。
 -- =============================================
@@ -40,8 +39,6 @@ $$
 
         INSERT INTO permission_defs (app_id, value, description, requestable)
         VALUES
-            (core_app_id, 'user.username.read.history', '读取个人曾用用户名', true),
-            (core_app_id, 'users.username.read.history', '读取他人曾用用户名', false),
             (core_app_id, 'users.profile.update.username', '修改他人用户名', false)
         ON CONFLICT (app_id, value) DO UPDATE
             SET description = EXCLUDED.description,
@@ -57,17 +54,6 @@ $$
         SET description = '修改他人昵称等基础资料'
         WHERE app_id = core_app_id
           AND value = 'users.profile.update.basic';
-
-        -- 能读取他人曾用名时同时具备读取自己的能力
-        INSERT INTO permission_implies (permission_id, implied_permission_id)
-        SELECT other_def.id, self_def.id
-        FROM permission_defs other_def
-                 JOIN permission_defs self_def
-                      ON self_def.app_id = other_def.app_id
-                          AND self_def.value = 'user.username.read.history'
-        WHERE other_def.app_id = core_app_id
-          AND other_def.value = 'users.username.read.history'
-        ON CONFLICT (permission_id, implied_permission_id) DO NOTHING;
     END
 $$;
 

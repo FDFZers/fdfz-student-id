@@ -57,7 +57,7 @@ func (r *updateProfileReq) empty() bool {
 // 写库使用 updated_at 乐观锁，资料并发修改时返回 409。
 func updateUserProfileHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "id")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}

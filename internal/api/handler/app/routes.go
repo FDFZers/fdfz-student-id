@@ -38,7 +38,7 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	// 用户授权管理：查看/撤销自己授予应用的权限；oauths.* 可管理他人。
 	// internal 组已拒绝 OAuth 令牌，stepup 令牌由处理器内的权限检查拒绝。
 	group.GET("/authorizations", middleware.RequireToken(), httpx.Wrap("授权列表获取失败", listAuthorizationsHandler))
-	group.GET("/authorizations/:id", middleware.RequireToken(), httpx.Wrap("授权列表获取失败", listAuthorizationsHandler))
+	group.GET("/authorizations/:userID", middleware.RequireToken(), httpx.Wrap("授权列表获取失败", listAuthorizationsHandler))
 	group.DELETE("/authorizations/:authID", middleware.RequireToken(), httpx.Wrap("授权撤销失败", revokeAuthorizationHandler))
 
 	// 图标需要出现在 OAuth 授权页等公开页面，走无需令牌的对外接口。

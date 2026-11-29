@@ -13,8 +13,8 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	i := internal.Group("/register_request")
 
 	a.GET("/status", httpx.Wrap("注册请求状态查询失败", registerRequestStatusHandler))
-	i.GET("/detail/:id", middleware.RequireToken(), httpx.Wrap("注册请求获取失败", getRegisterRequestHandler))
-	i.GET("/detail/:id/proof_image", middleware.RequireToken(), httpx.Wrap("佐证图片获取失败", getRegisterRequestProofImageHandler))
+	i.GET("/detail/:requestID", middleware.RequireToken(), httpx.Wrap("注册请求获取失败", getRegisterRequestHandler))
+	i.GET("/detail/:requestID/proof_image", middleware.RequireToken(), httpx.Wrap("佐证图片获取失败", getRegisterRequestProofImageHandler))
 	i.POST("/review", middleware.RequireToken(), httpx.Wrap("注册请求审核失败", reviewRegisterHandler))
 	i.GET("/search/info", middleware.RequireToken(), httpx.Wrap("注册请求搜索失败", SearchInfoHandler))
 	i.POST("/search/query", middleware.RequireToken(), httpx.Wrap("注册请求搜索失败", SearchQueryHandler))

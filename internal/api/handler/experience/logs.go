@@ -1,6 +1,7 @@
 package experience
 
 import (
+	permsvc "fdfz-student-id/internal/service/perm"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -11,12 +12,27 @@ import (
 	searchsvc "fdfz-student-id/internal/service/search"
 )
 
-// logsHandler 分页返回当前用户的经验变动记录。
+// logsHandler 分页返回目标用户的经验变动记录；未带 userID 时读取当前用户。
+// 自己读取需 user.experience.log.read，管理员读取他人需 users.experience.log.read。
 func logsHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
+	if err != nil {
+		return err
+	}
+
+	var allowed bool
+	if claims.UserID == targetID {
+		allowed = permsvc.HasPermission(claims, permsvc.PermUserExperienceLogRead)
+	} else {
+		allowed = permsvc.HasPermission(claims, permsvc.PermUsersExperienceLogRead)
+	}
+	if !allowed {
+		return errs.PermissionDeniedError().AppendDetails("权限不足").Seal()
+	}
 
 	limit, offset := searchsvc.ParseQueryPagination(c)
-	logs, count, err := experiencesvc.ListLogs(c.Request.Context(), claims.UserID, limit, offset)
+	logs, count, err := experiencesvc.ListLogs(c.Request.Context(), targetID, limit, offset)
 	if err != nil {
 		return err
 	}

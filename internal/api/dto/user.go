@@ -119,9 +119,9 @@ func attachExperience(
 		}
 		var canRead bool
 		if targetUser.ID == claims.UserID {
-			canRead = permsvc.HasPermission(claims, permsvc.PermUserExperienceAmountRead)
+			canRead = permsvc.HasPermission(claims, permsvc.PermUserExperienceInfoRead)
 		} else {
-			canRead = permsvc.HasPermission(claims, permsvc.PermUsersExperienceAmountRead)
+			canRead = permsvc.HasPermission(claims, permsvc.PermUsersExperienceInfoRead)
 		}
 		if !canRead {
 			continue

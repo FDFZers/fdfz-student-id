@@ -12,19 +12,19 @@ import (
 )
 
 // getHandler 返回目标用户的等级与经验；路径参数缺省时查询当前用户。
-// 查询自己需要 user.experience.amount.read，查询他人需要 users.experience.amount.read。
+// 查询自己需要 user.experience.info.read，查询他人需要 users.experience.info.read。
 func getHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
-	targetID, err := httpx.ParseUserID(c, claims.UserID, "userID")
+	targetID, err := httpx.ParseUserID(c, claims.UserID)
 	if err != nil {
 		return err
 	}
 
 	var allowed bool
 	if claims.UserID == targetID {
-		allowed = permsvc.HasPermission(claims, permsvc.PermUserExperienceAmountRead)
+		allowed = permsvc.HasPermission(claims, permsvc.PermUserExperienceInfoRead)
 	} else {
-		allowed = permsvc.HasPermission(claims, permsvc.PermUsersExperienceAmountRead)
+		allowed = permsvc.HasPermission(claims, permsvc.PermUsersExperienceInfoRead)
 	}
 	if !allowed {
 		return errs.PermissionDeniedError().AppendDetails("权限不足").Seal()

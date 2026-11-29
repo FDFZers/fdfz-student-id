@@ -92,9 +92,9 @@ func InitRouter(r *gin.Engine) {
 	app.InitRoutes(v1, internal)
 	oauth.InitRoutes(v1)
 	notification.InitRoutes(v1, internal)
-	stats.InitRoutes(v1)
-	experience.InitRoutes(v1)
-	presence.InitRoutes(v1)
+	stats.InitRoutes(v1, internal)
+	experience.InitRoutes(v1, internal)
+	presence.InitRoutes(v1, internal)
 }
 
 // InitHealthCheckRouter 注册健康检查路由（生产环境单独监听 8080 端口）。

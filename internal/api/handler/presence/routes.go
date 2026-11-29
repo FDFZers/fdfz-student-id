@@ -7,12 +7,15 @@ import (
 	"fdfz-student-id/internal/api/middleware"
 )
 
-// InitRoutes 注册在线状态接口。
-func InitRoutes(api *gin.RouterGroup) {
-	g := api.Group("/presence")
+// InitRoutes 注册在线状态接口：api 只保留自己与心跳，批量/他人查询放 internal。
+func InitRoutes(api, internal *gin.RouterGroup) {
+	a := api.Group("/presence")
+	i := internal.Group("/presence")
 
 	// 心跳支持用户令牌、OAuth 令牌和 OAuth 应用密钥，因此不在路由层强制 RequireToken。
-	g.POST("/heartbeat", httpx.Wrap("在线心跳上报失败", heartbeatHandler))
-	g.POST("/query", middleware.RequireToken(), httpx.Wrap("在线状态获取失败", queryHandler))
-	g.GET("/:userID", middleware.RequireToken(), httpx.Wrap("在线状态获取失败", getHandler))
+	a.POST("/heartbeat", httpx.Wrap("在线心跳上报失败", heartbeatHandler))
+	a.GET("", middleware.RequireToken(), httpx.Wrap("在线状态获取失败", getHandler))
+
+	i.POST("/query", middleware.RequireToken(), httpx.Wrap("在线状态获取失败", queryHandler))
+	i.GET("/:userID", middleware.RequireToken(), httpx.Wrap("在线状态获取失败", getHandler))
 }

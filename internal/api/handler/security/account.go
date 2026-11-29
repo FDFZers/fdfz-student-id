@@ -52,7 +52,7 @@ func deleteUserHandler(c *gin.Context) *errs.Error {
 	claims := httpx.MustGetClaims(c)
 
 	// 校验目标用户 ID
-	targetID, err := httpx.ParseID(c, "id", "用户")
+	targetID, err := httpx.ParseID(c, "userID", "用户")
 	if err != nil {
 		return err
 	}
