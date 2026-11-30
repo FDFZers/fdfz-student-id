@@ -30,13 +30,14 @@ import (
 type loginInitRequestReq struct {
 	Username      string `json:"username"`       // 用户名
 	Password      string `json:"password"`       // 密码
-	IsTemporary   bool   `json:"is_temporary"`   // 是否申请临时会话
+	IsTemporary   bool   `json:"is_temporary"`   // 是否申请临时会话；校园网登录强制为临时会话
 	AltchaPayload string `json:"altcha_payload"` // Altcha 人机验证载荷
 }
 
 // loginInitHandler 校验用户名密码、封禁状态与 Altcha，创建登录用鉴权会话并返回可用的二次验证方式。
 // 注意：账号被封禁时返回 banned=true 的封禁信息，不创建鉴权会话；
 // 不需要二次验证（校园 IP、用户关闭登录二次验证或未绑定任何方式）时直接返回 passed=true，由 finalize 建会话；
+// 校园 IP 内登录只能创建临时会话，忽略客户端申请的正式会话；
 // 用户不存在时也执行一次密码哈希，避免通过响应耗时枚举账号。
 func loginInitHandler(c *gin.Context) *errs.Error {
 	var req loginInitRequestReq
@@ -87,9 +88,11 @@ func loginInitHandler(c *gin.Context) *errs.Error {
 		return nil
 	}
 
-	// 校园 IP 内登录免二次验证；其余场景按已绑定的方式启用验证，用户主动关闭登录二次验证时同样跳过。
+	// 校园 IP 内登录免二次验证，且只能创建临时会话（临时会话不延长有效期、不支持提权）；
+	// 其余场景按已绑定的方式启用验证，用户主动关闭登录二次验证时同样跳过。
 	_, isSchoolIP := cfg.C.SchoolIPs.Lookup(c.ClientIP())
-	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeLogin, isSchoolIP, usr.ID, req.IsTemporary, usr.TwoFactorEnabled)
+	isTemporary := req.IsTemporary || isSchoolIP
+	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeLogin, isSchoolIP, usr.ID, isTemporary, usr.TwoFactorEnabled)
 	if err != nil {
 		return err
 	}
