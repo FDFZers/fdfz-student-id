@@ -37,6 +37,14 @@ func logsHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 
+	// 操作管理员 ID 仅向拥有「读取他人经验记录」权限的管理员返回；
+	// 普通用户读取自己的记录时不下发，避免暴露管理员的用户 ID。
+	if !permsvc.HasPermission(claims, permsvc.PermUsersExperienceLogRead) {
+		for _, entry := range logs {
+			entry.OperatorUserID = nil
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"count": count,
 		"logs":  logs,

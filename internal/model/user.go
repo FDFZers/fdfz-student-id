@@ -79,6 +79,15 @@ type UserBan struct {
 	Enabled   bool      `json:"enabled" db:"enabled"` // 是否生效；解封或到期后置 false
 }
 
+// UserRemark 是用户为他人设置的备注名称，仅对设置者本人可见；同一 (owner, target) 只保留一条。
+type UserRemark struct {
+	OwnerUserID  int64     `json:"owner_user_id" db:"owner_user_id"`   // 设置者
+	TargetUserID int64     `json:"target_user_id" db:"target_user_id"` // 被备注的用户
+	Remark       string    `json:"remark" db:"remark"`                 // 备注名称
+	CreatedAt    time.Time `json:"created_at" db:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at" db:"updated_at"`
+}
+
 // UserEmail 用户邮箱，与用户一对一；换绑/解绑走软删除以保留历史记录。
 type UserEmail struct {
 	ID        int64     `json:"id" db:"id"`

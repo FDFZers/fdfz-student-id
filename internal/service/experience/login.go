@@ -74,7 +74,7 @@ func GrantDailyLoginExperience(ctx context.Context, userID int64) (*DailyExperie
 	if _, e := tx.Exec(ctx, addExperienceSQL, userID, amount); e != nil {
 		return nil, errs.CreatePGError(e, "经验", "Failed to add daily login experience")
 	}
-	if err := insertExperienceLogAt(ctx, tx, userID, appsvc.CoreAppID, amount, "每日登录"); err != nil {
+	if err := insertExperienceLogAt(ctx, tx, userID, appsvc.CoreAppID, 0, amount, "每日登录"); err != nil {
 		return nil, err
 	}
 	if e := tx.Commit(ctx); e != nil {

@@ -69,7 +69,9 @@ type AuthorizationPreview struct {
 	UserNotificationsEnabled bool             `json:"user_notifications_enabled"`
 	StatsAvailable           bool             `json:"stats_available"`
 	AllowStats               bool             `json:"allow_stats"`
-	AlreadyAuthorized        bool             `json:"already_authorized"`
+	// ExperienceAvailable 表示管理员已允许该应用调整用户经验；没有用户级开关，授权有效期内即可生效。
+	ExperienceAvailable bool `json:"experience_available"`
+	AlreadyAuthorized   bool `json:"already_authorized"`
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +196,7 @@ func PreviewAuthorization(
 		UserNotificationsEnabled: userNotificationsEnabled,
 		StatsAvailable:           statsAvailable,
 		AllowStats:               allowStats,
+		ExperienceAvailable:      app.ExperienceEnabled,
 		AlreadyAuthorized:        alreadyAuthorized,
 	}, nil
 }

@@ -39,6 +39,12 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	a.DELETE("/relation/follow/:targetUserID", middleware.RequireToken(), httpx.Wrap("取消关注失败", unfollowUserHandler))
 	a.GET("/relation/query/:userID", middleware.RequirePermission(permsvc.PermUserRelationRead), httpx.Wrap("关注关系获取失败", getFollowStatusHandler))
 
+	// 备注名称：自己为他人设置的备注，仅自己可见。
+	a.GET("/remarks", middleware.RequirePermission(permsvc.PermUserRemarkRead), httpx.Wrap("备注列表获取失败", listRemarksHandler))
+	a.GET("/remarks/:targetUserID", middleware.RequirePermission(permsvc.PermUserRemarkRead), httpx.Wrap("备注获取失败", getRemarkHandler))
+	a.PUT("/remarks/:targetUserID", middleware.RequirePermission(permsvc.PermUserRemarkWrite), httpx.Wrap("备注设置失败", setRemarkHandler))
+	a.DELETE("/remarks/:targetUserID", middleware.RequirePermission(permsvc.PermUserRemarkWrite), httpx.Wrap("备注删除失败", deleteRemarkHandler))
+
 	// 指定其他用户：资料、图片、曾用名与关系列表均使用 users.* 权限。
 	i.GET("/profile/id/:userID", middleware.RequireToken(), httpx.Wrap("获取用户信息失败", getUserProfileByIDHandler))
 	i.GET("/profile/username/:username", middleware.RequireToken(), httpx.Wrap("获取用户信息失败", getUserProfileByUsernameHandler))
@@ -66,6 +72,12 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	i.GET("/relation/count/friends/:userID", middleware.RequireToken(), httpx.Wrap("好友列表获取失败", countFriendsHandler))
 	i.POST("/relation/follow/:userID/:targetUserID", middleware.RequireToken(), httpx.Wrap("关注失败", followUserHandler))
 	i.DELETE("/relation/follow/:userID/:targetUserID", middleware.RequireToken(), httpx.Wrap("取消关注失败", unfollowUserHandler))
+
+	// 管理员可读取/修改任意用户为他人设置的备注名称。
+	i.GET("/remarks/:userID", middleware.RequirePermission(permsvc.PermUsersRemarkRead), httpx.Wrap("备注列表获取失败", listRemarksHandler))
+	i.GET("/remarks/:userID/:targetUserID", middleware.RequirePermission(permsvc.PermUsersRemarkRead), httpx.Wrap("备注获取失败", getRemarkHandler))
+	i.PUT("/remarks/:userID/:targetUserID", middleware.RequirePermission(permsvc.PermUsersRemarkWrite), httpx.Wrap("备注设置失败", setRemarkHandler))
+	i.DELETE("/remarks/:userID/:targetUserID", middleware.RequirePermission(permsvc.PermUsersRemarkWrite), httpx.Wrap("备注删除失败", deleteRemarkHandler))
 
 	// 管理员直接创建账号，不经过注册申请审核流程
 	i.POST("", middleware.RequirePermission(permsvc.PermUsersCreate), httpx.Wrap("用户创建失败", createUserHandler))

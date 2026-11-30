@@ -23,8 +23,6 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	i.POST("/login/init", httpx.Wrap("登录失败", loginInitHandler))
 	i.POST("/login/finalize", httpx.Wrap("登录失败", loginFinalizeHandler))
 	i.POST("/refresh", httpx.Wrap("令牌刷新失败", refreshTokenHandler))
-	// 本站前端用 Bearer 取权限串与应用列表（令牌内只存权限 ID）。
-	i.GET("/claims", middleware.RequireToken(), httpx.Wrap("令牌声明获取失败", claimsHandler))
 	i.POST("/logout", middleware.RequireToken(), httpx.Wrap("登出失败", logoutHandler))
 
 	i.POST("/password_reset/init/email", httpx.Wrap("密码重置初始化失败", resetPasswordEmailInitHandler))

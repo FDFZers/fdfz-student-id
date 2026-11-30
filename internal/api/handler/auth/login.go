@@ -310,7 +310,7 @@ func resetPasswordAtLogin(ctx context.Context, userID int64, newPassword string)
 func refreshTokenHandler(c *gin.Context) *errs.Error {
 	sessionToken, e := c.Cookie("session_token")
 	if errors.Is(e, http.ErrNoCookie) {
-		return errs.InvalidTokenError().AppendDetails("未提供会话令牌")
+		return errs.SessionMissingError().AppendDetails("未提供会话令牌")
 	} else if e != nil {
 		return errs.CreateAndLogInternalError(e, "Failed to get session token cookie").AppendDetails("会话令牌获取失败")
 	}
@@ -338,7 +338,9 @@ func refreshTokenHandler(c *gin.Context) *errs.Error {
 		return err
 	}
 	if ban != nil {
-		return httpx.BannedError(ban)
+		// 与登录一致：直接返回封禁信息供前端展示封禁页，不轮换会话令牌、不签发访问令牌。
+		c.JSON(http.StatusOK, dto.BanJSON(ban))
+		return nil
 	}
 
 	// 轮换会话令牌并重新签发访问令牌
@@ -371,7 +373,8 @@ func refreshTokenHandler(c *gin.Context) *errs.Error {
 
 	httpx.SetTokenCookies(c, accessToken, sessionToken, int(cfg.C.AccessTokenTTL.Seconds()), int(exp.Sub(time.Now()).Seconds()))
 
-	httpx.RespondOK(c)
+	// 与登录 init 一致：成功时也显式返回 banned=false，响应始终可判定。
+	c.JSON(http.StatusOK, dto.BanJSON(nil))
 	return nil
 }
 

@@ -141,7 +141,7 @@ func GrantByApp(
 	if e := tx.QueryRow(ctx, upsertGrantedExperienceSQL, userID, amount).Scan(&experience); e != nil {
 		return nil, errs.CreatePGError(e, "经验", "Failed to grant user experience")
 	}
-	if err := insertExperienceLogAt(ctx, tx, userID, app.ID, amount, reason); err != nil {
+	if err := insertExperienceLogAt(ctx, tx, userID, app.ID, 0, amount, reason); err != nil {
 		return nil, err
 	}
 	if e := tx.Commit(ctx); e != nil {

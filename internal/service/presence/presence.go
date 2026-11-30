@@ -109,6 +109,29 @@ func Get(ctx context.Context, userID int64) (*View, *errs.Error) {
 	return getDB(ctx, userID)
 }
 
+// OnlineIDs 返回当前在线用户 ID 列表（来自 Redis 在线集合，按心跳时间窗口过滤）。
+// 搜索的在线标签使用该结果构建 SQL 条件；Redis 故障时返回错误而不是回退到滞后的数据库快照。
+func OnlineIDs(ctx context.Context) ([]int64, *errs.Error) {
+	cutoff := strconv.FormatInt(time.Now().Add(-OnlineThreshold).UnixMilli(), 10)
+	members, err := db.R.ZRangeByScore(ctx, onlineSetKey, &redis.ZRangeBy{
+		Min: cutoff,
+		Max: "+inf",
+	}).Result()
+	if err != nil {
+		return nil, errs.CreateAndLogInternalError(err, "Failed to list online users").AppendDetails("Redis 错误")
+	}
+
+	ids := make([]int64, 0, len(members))
+	for _, member := range members {
+		id, parseErr := strconv.ParseInt(member, 10, 64)
+		if parseErr != nil || id <= 0 {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
 // GetMany 批量返回在线状态；不存在的用户返回 online=false、时间字段为 nil。
 func GetMany(ctx context.Context, userIDs []int64) (map[int64]*View, *errs.Error) {
 	views := make(map[int64]*View, len(userIDs))

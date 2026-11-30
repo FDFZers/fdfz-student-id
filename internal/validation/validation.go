@@ -32,6 +32,7 @@ const (
 	MaxStatValue             = 1e15 // 统计值绝对值上限
 
 	MaxExperienceReasonLength = 128 // 经验变动原因最大字符数
+	MaxUserRemarkLength       = 32  // 用户备注名称最大字符数
 )
 
 // 各类输入的格式校验规则。统一使用 regexp2 的 \A...\z 全串匹配。
@@ -151,6 +152,25 @@ func ValidateNickname(nickname string) *errs.Error {
 		return errs.CreateAndLogInternalError(err, "Failed to validate nickname").AppendDetails("昵称校验失败")
 	} else if !ok {
 		return errs.BadRequestError().AppendDetails("昵称格式错误")
+	}
+	return nil
+}
+
+// ValidateUserRemark 校验用户备注名称：1-32 个字符，规则与昵称一致。
+func ValidateUserRemark(remark string) *errs.Error {
+	if strings.TrimSpace(remark) == "" {
+		return errs.BadRequestError().AppendDetails("未提供备注名称")
+	}
+	if containsNUL(remark) {
+		return errs.BadRequestError().AppendDetails("备注名称格式错误")
+	}
+	if utf8.RuneCountInString(remark) > MaxUserRemarkLength {
+		return errs.BadRequestError().AppendDetails("备注名称过长")
+	}
+	if ok, err := regexNickname.MatchString(remark); err != nil {
+		return errs.CreateAndLogInternalError(err, "Failed to validate user remark").AppendDetails("备注名称校验失败")
+	} else if !ok {
+		return errs.BadRequestError().AppendDetails("备注名称格式错误")
 	}
 	return nil
 }

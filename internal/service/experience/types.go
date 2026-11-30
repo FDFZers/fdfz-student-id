@@ -23,6 +23,13 @@ type LevelInfo struct {
 	Level      int   `json:"level"`
 }
 
+// SetResult 是管理员设置用户经验的结果：最终等级信息与本次实际变动量。
+// Delta 为 0 表示经验值未变化，此时不会写入变动记录。
+type SetResult struct {
+	LevelInfo
+	Delta int64 `json:"delta"`
+}
+
 // DailyExperienceGrant 是一次每日登录经验结算的结果。
 // Granted 为 false 表示当天已经结算过；Amount 为本次实际发放的经验。
 type DailyExperienceGrant struct {

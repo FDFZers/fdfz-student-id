@@ -29,16 +29,18 @@ type DeviceAuthorization struct {
 }
 
 type DevicePreview struct {
-	App                      *appsvc.AppInfo             `json:"app"`
-	UserCode                 string                      `json:"user_code"`
-	Permissions              []PermissionInfo            `json:"permissions"`
-	NotificationsAvailable   bool                        `json:"notifications_available"`
-	AllowNotifications       bool                        `json:"allow_notifications"`
-	UserNotificationsEnabled bool                        `json:"user_notifications_enabled"`
-	StatsAvailable           bool                        `json:"stats_available"`
-	AllowStats               bool                        `json:"allow_stats"`
-	Status                   model.OAuthDeviceCodeStatus `json:"status"`
-	ExpiresAt                time.Time                   `json:"expires_at"`
+	App                      *appsvc.AppInfo  `json:"app"`
+	UserCode                 string           `json:"user_code"`
+	Permissions              []PermissionInfo `json:"permissions"`
+	NotificationsAvailable   bool             `json:"notifications_available"`
+	AllowNotifications       bool             `json:"allow_notifications"`
+	UserNotificationsEnabled bool             `json:"user_notifications_enabled"`
+	StatsAvailable           bool             `json:"stats_available"`
+	AllowStats               bool             `json:"allow_stats"`
+	// ExperienceAvailable 表示管理员已允许该应用调整用户经验；没有用户级开关，授权有效期内即可生效。
+	ExperienceAvailable bool                        `json:"experience_available"`
+	Status              model.OAuthDeviceCodeStatus `json:"status"`
+	ExpiresAt           time.Time                   `json:"expires_at"`
 }
 
 // DeviceTokenResponse 的 status 为 pending/denied/expired/approved；仅 approved 携带令牌，轮询过快返回 429。
@@ -187,6 +189,7 @@ func GetDeviceAuthorization(
 		UserNotificationsEnabled: usr.AppNotificationsEnabled,
 		StatsAvailable:           statsAvailable,
 		AllowStats:               statsAvailable && existing != nil && existing.AllowStats,
+		ExperienceAvailable:      app.ExperienceEnabled,
 		Status:                   record.Status,
 		ExpiresAt:                time.UnixMilli(record.ExpiresAt),
 	}, nil

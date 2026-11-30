@@ -109,6 +109,12 @@ func InvalidTokenError() *Error {
 	return CreateError(http.StatusUnauthorized, "invalid_token")
 }
 
+// SessionMissingError 返回 401 session_missing，表示刷新会话时没有携带 session_token。
+// 与 invalid_token 区分开：调用方可以直接判定为「未登录」，不需要再尝试其他恢复手段。
+func SessionMissingError() *Error {
+	return CreateError(http.StatusUnauthorized, "session_missing")
+}
+
 // TokenExpiredError 返回 401 token_expired，表示令牌已过期。
 func TokenExpiredError() *Error {
 	return CreateError(http.StatusUnauthorized, "token_expired")
