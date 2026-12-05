@@ -1,8 +1,8 @@
-// Package filestore 封装对内网 filestore 服务的调用：文件上传、删除与带签名的访问地址。
+// Package filestore 封装对 filestore 的调用：上传、删除与带签名的访问地址。
 //
-// 调用 filestore 内部接口时使用 HMAC-SHA256 令牌（见 token.go），令牌放在
-// Authorization: Bearer 头中。filestore 返回的错误对象会原样透传，调用方可按
-// HTTPCode 区分 404 等业务状态。
+// 上传走内网接口；managed 文件的删除走公网合并端点。调用时使用 HMAC-SHA256
+// 令牌（见 token.go），令牌放在 Authorization: Bearer 头中。filestore 返回的
+// 错误对象会原样透传，调用方可按 HTTPCode 区分 404 等业务状态。
 package filestore
 
 import (
@@ -65,6 +65,15 @@ func send(req *http.Request, failure string) *errs.Error {
 // internalEndpoint 拼接 filestore 内部接口地址。
 func internalEndpoint(parts ...string) (string, *errs.Error) {
 	endpoint, err := url.JoinPath(cfg.C.FilestoreInternalEndpoint, parts...)
+	if err != nil {
+		return "", errs.CreateAndLogInternalError(err, "Failed to build filestore endpoint").AppendDetails("URL 路径拼接失败")
+	}
+	return endpoint, nil
+}
+
+// publicEndpoint 拼接 filestore 公网接口地址。
+func publicEndpoint(parts ...string) (string, *errs.Error) {
+	endpoint, err := url.JoinPath(cfg.C.FilestorePublicEndpoint, parts...)
 	if err != nil {
 		return "", errs.CreateAndLogInternalError(err, "Failed to build filestore endpoint").AppendDetails("URL 路径拼接失败")
 	}
