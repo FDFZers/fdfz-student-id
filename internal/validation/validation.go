@@ -20,6 +20,7 @@ import (
 const (
 	MaxAppRedirectURIs      = 10   // 单个应用允许配置的回调地址数量
 	MaxAppRequestedPerms    = 100  // 单个应用允许申请的权限数量
+	MaxAppPermissionDefs    = 256  // 单个应用允许定义的权限数量上限
 	MaxAppURLLength         = 512  // 回调地址与主页地址的最大长度
 	MaxAppNameLength        = 128  // 应用名称最大字符数
 	MaxAppDescriptionLength = 2048 // 应用描述最大字符数

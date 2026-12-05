@@ -43,4 +43,7 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 
 	// 图标需要出现在 OAuth 授权页等公开页面，走无需令牌的对外接口。
 	api.GET("/app/:appID/icon", httpx.Wrap("OAuth 应用图标获取失败", getIconHandler))
+
+	// 应用启动时用客户端密钥全量同步自己的权限定义（一次请求完成新增/更新/删除）。
+	api.PUT("/app/permissions", httpx.Wrap("应用权限同步失败", syncAppPermissionsHandler))
 }
