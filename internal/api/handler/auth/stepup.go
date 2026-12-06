@@ -36,7 +36,7 @@ func stepupInitHandler(c *gin.Context) *errs.Error {
 	}
 
 	// 提权始终按已绑定的方式校验，不受「登录二次验证」开关影响
-	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeStepup, false, claims.UserID, false, true)
+	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeStepup, false, claims.UserID, false, true, false)
 	if err != nil {
 		return err
 	}

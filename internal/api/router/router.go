@@ -95,6 +95,10 @@ func InitRouter(r *gin.Engine) {
 	stats.InitRoutes(v1, internal)
 	experience.InitRoutes(v1, internal)
 	presence.InitRoutes(v1, internal)
+
+	r.NoRoute(func(c *gin.Context) {
+		c.JSON(404, errs.ErrorInfo{Error: "not_found"})
+	})
 }
 
 // InitHealthCheckRouter 注册健康检查路由（生产环境单独监听 8080 端口）。

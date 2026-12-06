@@ -141,6 +141,8 @@ const (
 	TokenTypeStepup TokenType = "stepup"
 	// TokenTypeOAuth is a TokenType of type OAuth.
 	TokenTypeOAuth TokenType = "oauth"
+	// TokenTypeTicket is a TokenType of type ticket.
+	TokenTypeTicket TokenType = "ticket"
 )
 
 var ErrInvalidTokenType = fmt.Errorf("not a valid TokenType, try [%s]", strings.Join(_TokenTypeNames, ", "))
@@ -149,6 +151,7 @@ var _TokenTypeNames = []string{
 	string(TokenTypeUser),
 	string(TokenTypeStepup),
 	string(TokenTypeOAuth),
+	string(TokenTypeTicket),
 }
 
 // TokenTypeNames returns a list of possible string values of TokenType.
@@ -164,6 +167,7 @@ func TokenTypeValues() []TokenType {
 		TokenTypeUser,
 		TokenTypeStepup,
 		TokenTypeOAuth,
+		TokenTypeTicket,
 	}
 }
 
@@ -183,6 +187,7 @@ var _TokenTypeValue = map[string]TokenType{
 	"user":   TokenTypeUser,
 	"stepup": TokenTypeStepup,
 	"oauth":  TokenTypeOAuth,
+	"ticket": TokenTypeTicket,
 }
 
 // ParseTokenType attempts to convert a string to a TokenType.

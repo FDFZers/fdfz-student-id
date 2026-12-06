@@ -13,8 +13,8 @@ import (
 // ENUM(pending, approved, rejected)
 type RegisterRequestStatus string
 
-// TokenType 令牌类型：user 用户访问令牌、stepup 提权令牌、OAuth 应用令牌。
-// ENUM(user, stepup, OAuth = "oauth")
+// TokenType 令牌类型：user 用户访问令牌、stepup 提权令牌、OAuth 应用令牌、ticket 工单令牌。
+// ENUM(user, stepup, OAuth = "oauth", ticket)
 type TokenType string
 
 // RegisterRequest 注册申请记录，审核通过后据此创建用户。
@@ -81,6 +81,7 @@ type TokenClaims struct {
 	AuthID      null.Int    `json:"auth_id,omitzero"`      // 【OAuth 令牌】对应的授权记录 ID
 	SessionID   null.String `json:"session_id,omitzero"`   // 【提权令牌】绑定的登录会话 UUID
 	IsTemporary bool        `json:"is_temporary,omitzero"` // 【用户令牌】是否为临时会话
+	Banned      bool        `json:"banned,omitzero"`       // 【工单令牌】签发时是否被封禁
 }
 
 // RegisteredTokenClaims jwt 标准声明与 TokenClaims 的组合，用于签发与解析 JWT。

@@ -32,6 +32,7 @@ type loginInitRequestReq struct {
 	Password      string `json:"password"`       // 密码
 	IsTemporary   bool   `json:"is_temporary"`   // 是否申请临时会话；校园网登录强制为临时会话
 	AltchaPayload string `json:"altcha_payload"` // Altcha 人机验证载荷
+	Ticket        bool   `json:"ticket"`         // 是否只签发工单令牌（封禁用户也允许）
 }
 
 // loginInitHandler 校验用户名密码、封禁状态与 Altcha，创建登录用鉴权会话并返回可用的二次验证方式。
@@ -82,7 +83,7 @@ func loginInitHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
-	if ban != nil {
+	if ban != nil && !req.Ticket {
 		// 凭据已验证，直接返回封禁信息供前端展示封禁页，不创建鉴权会话
 		c.JSON(http.StatusOK, dto.BanJSON(ban))
 		return nil
@@ -92,7 +93,7 @@ func loginInitHandler(c *gin.Context) *errs.Error {
 	// 其余场景按已绑定的方式启用验证，用户主动关闭登录二次验证时同样跳过。
 	_, isSchoolIP := cfg.C.SchoolIPs.Lookup(c.ClientIP())
 	isTemporary := req.IsTemporary || isSchoolIP
-	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeLogin, isSchoolIP, usr.ID, isTemporary, usr.TwoFactorEnabled)
+	session, err := authsvc.CreateAuthSession(c.Request.Context(), authsvc.AuthSessionTypeLogin, isSchoolIP, usr.ID, isTemporary, usr.TwoFactorEnabled, req.Ticket)
 	if err != nil {
 		return err
 	}
@@ -108,12 +109,18 @@ func loginInitHandler(c *gin.Context) *errs.Error {
 		methods = append(methods, "qq")
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"banned":     false,
+	response := gin.H{
+		"banned":     ban != nil,
+		"ticket":     req.Ticket,
 		"session_id": session.ID,
 		"2fa":        methods,
 		"passed":     session.Passed2FA,
-	})
+	}
+	if ban != nil {
+		response["reason"] = ban.Reason
+		response["end_time"] = ban.EndTime
+	}
+	c.JSON(http.StatusOK, response)
 	return nil
 }
 
@@ -151,16 +158,20 @@ func loginFinalizeHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
-	if ban != nil {
+	ticketMode := authSession.TicketOnly
+	if ban != nil && !ticketMode {
 		return httpx.BannedError(ban)
 	}
 
-	// 冷静期内重新登录取消账号注销
-	cancelled, err := usersvc.CancelPendingAccountDeletion(c.Request.Context(), authSession.UserID)
-	if err != nil {
-		return err
-	} else if cancelled {
-		slog.Info("Cancelled scheduled account deletion on login", "user_id", authSession.UserID)
+	// 冷静期内重新登录取消账号注销；工单登录不取消注销。
+	cancelled := false
+	if !ticketMode {
+		cancelled, err = usersvc.CancelPendingAccountDeletion(c.Request.Context(), authSession.UserID)
+		if err != nil {
+			return err
+		} else if cancelled {
+			slog.Info("Cancelled scheduled account deletion on login", "user_id", authSession.UserID)
+		}
 	}
 	// 注销可能已到期：先执行注销，再按凭据错误返回，避免泄露账号已注销
 	finalized, err := usersvc.FinalizeOverdueAccountDeletion(c.Request.Context(), authSession.UserID)
@@ -192,6 +203,28 @@ func loginFinalizeHandler(c *gin.Context) *errs.Error {
 		}
 	}
 	// 不需要重设密码时忽略 password 字段，保持接口可重试等幂等语义
+
+	if ticketMode {
+		ticketToken, e := crypto.GenerateJWT(uuid.New(), &model.TokenClaims{
+			UserID:    usr.ID,
+			TokenType: model.TokenTypeTicket,
+			Banned:    ban != nil,
+		}, cfg.C.TicketTokenTTL)
+		if e != nil {
+			return errs.CreateAndLogInternalError(e, "Failed to generate ticket token").AppendDetails("工单令牌生成失败")
+		}
+		// 登录用鉴权会话已完成使命，删除失败只记录日志，不影响登录结果。
+		if err := authsvc.DeleteAuthSession(c.Request.Context(), authSession); err != nil {
+			slog.Warn("Failed to delete login auth session", "error", err.Info.Error, "session_id", authSession.ID)
+		}
+		httpx.SetTicketCookie(c, ticketToken, int(cfg.C.TicketTokenTTL.Seconds()))
+		c.Header("Cache-Control", "no-store")
+		c.JSON(http.StatusOK, gin.H{
+			"expires_in": int(cfg.C.TicketTokenTTL.Seconds()),
+			"banned":     ban != nil,
+		})
+		return nil
+	}
 
 	// 创建用户会话并生成会话令牌
 	sessionToken, e := crypto.GenerateCode(128, crypto.TokenCharset)

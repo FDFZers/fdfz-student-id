@@ -20,6 +20,7 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	self.DELETE("/:notificationID", middleware.RequirePermission(permsvc.PermNotificationWrite), httpx.Wrap("通知删除失败", deleteHandler))
 
 	internal.POST("/notifications/send", middleware.RequirePermission(permsvc.PermNotificationsSend), httpx.Wrap("通知发送失败", sendHandler))
+	internal.POST("/notifications/ticket", httpx.Wrap("工单通知发送失败", ticketSendHandler))
 	internal.GET("/notifications/search/info", middleware.RequirePermission(permsvc.PermNotificationsRead), httpx.Wrap("通知搜索信息获取失败", notificationSearchInfoHandler))
 	internal.POST("/notifications/search/query", middleware.RequirePermission(permsvc.PermNotificationsRead), httpx.Wrap("通知搜索失败", notificationSearchQueryHandler))
 }

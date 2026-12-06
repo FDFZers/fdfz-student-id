@@ -21,6 +21,7 @@ type Config struct {
 	JWTKeyID         string        // JWT 签名密钥（类似 kid 的字符串），必填：JWT_KID
 
 	AccessTokenTTL      time.Duration // 访问令牌有效期，默认 10m：ACCESS_TOKEN_TTL
+	TicketTokenTTL      time.Duration // 工单令牌有效期，默认 1h：TICKET_TOKEN_TTL
 	StepupTokenTTL      time.Duration // 提权令牌有效期，默认 5m：STEPUP_TOKEN_TTL，必须为正
 	TempSessionTokenTTL time.Duration // 临时会话刷新令牌有效期，默认 24h：TEMP_SESSION_TOKEN_TTL
 	PermSessionTokenTTL time.Duration // 正式会话刷新令牌有效期，默认 30d：PERM_SESSION_TOKEN_TTL
@@ -37,6 +38,7 @@ type Config struct {
 	FilestoreHMACSecret       string // 文件存储接口 HMAC 签名密钥，必填：FILESTORE_HMAC_SECRET
 	NapCatEndpoint            string // NapCat（OneBot 11 HTTP）地址：NAPCAT_ENDPOINT
 	NapCatToken               string // NapCat 访问令牌，必填：NAPCAT_TOKEN
+	TicketServiceSecret       string // 工单服务内部通知密钥：TICKET_SERVICE_SECRET
 	AuthFrontendURL           string // 认证前端地址，用于跳转：AUTH_FRONTEND_URL
 	SMTP                      SMTPConfig
 	SMTPBackup                SMTPConfig // 备用发信服务，用于 SMTPBackupDomains 中的域名；Host 为空时禁用
@@ -99,6 +101,7 @@ func LoadConfig() error {
 	cfg.NapCatEndpoint = env("NAPCAT_ENDPOINT", "http://fdfz.top:7010/")
 	cfg.AltchaTimeout = envDur("ALTCHA_TIMEOUT", 30*time.Second)
 	cfg.AccessTokenTTL = envDur("ACCESS_TOKEN_TTL", 10*time.Minute)
+	cfg.TicketTokenTTL = envDur("TICKET_TOKEN_TTL", time.Hour)
 	cfg.PermSessionTokenTTL = envDur("PERM_SESSION_TOKEN_TTL", 30*24*time.Hour)
 	cfg.TempSessionTokenTTL = envDur("TEMP_SESSION_TOKEN_TTL", 24*time.Hour)
 	cfg.CodeSendInterval = envDur("CODE_SEND_INTERVAL", 1*time.Minute)
@@ -131,6 +134,7 @@ func LoadConfig() error {
 	for name, d := range map[string]time.Duration{
 		"ALTCHA_TIMEOUT":            cfg.AltchaTimeout,
 		"ACCESS_TOKEN_TTL":          cfg.AccessTokenTTL,
+		"TICKET_TOKEN_TTL":          cfg.TicketTokenTTL,
 		"TEMP_SESSION_TOKEN_TTL":    cfg.TempSessionTokenTTL,
 		"PERM_SESSION_TOKEN_TTL":    cfg.PermSessionTokenTTL,
 		"CODE_SEND_INTERVAL":        cfg.CodeSendInterval,
@@ -165,6 +169,7 @@ func LoadConfig() error {
 	if cfg.NapCatToken, err = requireEnv("NAPCAT_TOKEN"); err != nil {
 		return err
 	}
+	cfg.TicketServiceSecret = os.Getenv("TICKET_SERVICE_SECRET")
 
 	if cfg.FilestoreHMACSecret, err = requireEnv("FILESTORE_HMAC_SECRET"); err != nil {
 		return err

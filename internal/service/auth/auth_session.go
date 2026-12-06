@@ -49,6 +49,7 @@ type AuthSession struct {
 	EmailCode   null.String     // 已发送的邮箱验证码
 	TOTPSecret  null.String     // 已绑定的 TOTP 密钥，无效表示不支持 TOTP 验证
 	Passed2FA   bool            // 二次验证是否已通过；没有任何可用验证方式时创建即为 true
+	TicketOnly  bool            // 是否只签发工单令牌（不再创建普通用户会话）
 }
 
 // AuthSessionIDCacheKey 返回存储鉴权会话的 Redis 键。
@@ -116,7 +117,7 @@ func TryAcquireQQRateLimit(ctx context.Context, qq string) *errs.Error {
 // 登录类型在校园 IP 内或用户关闭「登录二次验证」时免二次验证；提权类型强制启用全部已绑定方式；
 // 密码重置类型只用邮箱与 QQ。注意：没有任何可用验证方式时 Passed2FA 直接为 true。
 // twoFactorEnabled 为用户设置中的登录二次验证开关，仅在 login 类型生效。
-func CreateAuthSession(ctx context.Context, typ AuthSessionType, isSchoolIP bool, userID int64, isTemporary bool, twoFactorEnabled bool) (*AuthSession, *errs.Error) {
+func CreateAuthSession(ctx context.Context, typ AuthSessionType, isSchoolIP bool, userID int64, isTemporary bool, twoFactorEnabled bool, ticketOnly bool) (*AuthSession, *errs.Error) {
 	id := uuid.New()
 
 	var useQQ, useEmail, useTOTP bool
@@ -162,6 +163,7 @@ func CreateAuthSession(ctx context.Context, typ AuthSessionType, isSchoolIP bool
 		Email:       email,
 		TOTPSecret:  totp,
 		Passed2FA:   !qq.Valid && !email.Valid && !totp.Valid,
+		TicketOnly:  ticketOnly,
 	}
 
 	if err := db.SetRedis(ctx, AuthSessionIDCacheKey(id), session, AuthSessionCacheDuration); err != nil {

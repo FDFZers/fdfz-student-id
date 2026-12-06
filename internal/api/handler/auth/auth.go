@@ -23,6 +23,7 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 	i.POST("/login/init", httpx.Wrap("登录失败", loginInitHandler))
 	i.POST("/login/finalize", httpx.Wrap("登录失败", loginFinalizeHandler))
 	i.POST("/refresh", httpx.Wrap("令牌刷新失败", refreshTokenHandler))
+	i.POST("/ticket", middleware.RequireUserToken(), httpx.Wrap("工单令牌签发失败", issueTicketHandler))
 	i.POST("/logout", middleware.RequireToken(), httpx.Wrap("登出失败", logoutHandler))
 
 	i.POST("/password_reset/init/email", httpx.Wrap("密码重置初始化失败", resetPasswordEmailInitHandler))

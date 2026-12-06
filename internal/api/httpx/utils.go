@@ -122,10 +122,22 @@ func SetStepupCookie(c *gin.Context, token string, maxAge int) {
 	c.SetCookie("stepup_token", token, maxAge, "/", CookieDomain(), cfg.IsProd, true)
 }
 
-// ClearSessionCookies 清除访问令牌、session token 与提权令牌 Cookie（登出时使用）。
+// SetTicketCookie 写入工单令牌 Cookie；与 access_token 一致，非 HttpOnly，供前端读取后作为 Bearer 使用。
+func SetTicketCookie(c *gin.Context, token string, maxAge int) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie("ticket_token", token, maxAge, "/", CookieDomain(), cfg.IsProd, false)
+}
+
+// ClearTicketCookie 清除工单令牌 Cookie。
+func ClearTicketCookie(c *gin.Context) {
+	SetTicketCookie(c, "", -1)
+}
+
+// ClearSessionCookies 清除访问令牌、session token、提权令牌与工单令牌 Cookie（登出时使用）。
 func ClearSessionCookies(c *gin.Context) {
 	SetTokenCookies(c, "", "", -1, -1)
 	SetStepupCookie(c, "", -1)
+	ClearTicketCookie(c)
 }
 
 // ClearStepupCookie 清除提权令牌 Cookie。
