@@ -17,7 +17,7 @@ require (
 	github.com/lestrrat-go/jwx/v3 v3.5.0
 	github.com/lmittmann/tint v1.2.1
 	github.com/pquerna/otp v1.5.0
-	github.com/redis/go-redis/v9 v9.24.0
+	github.com/redis/go-redis/v9 v9.24.1
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/samber/slog-gin v1.21.1
 	github.com/yuin/goldmark v1.8.7
