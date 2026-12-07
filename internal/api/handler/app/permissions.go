@@ -40,7 +40,7 @@ func syncAppPermissionsHandler(c *gin.Context) *errs.Error {
 	if err != nil {
 		return err
 	}
-	if app.ID == appsvc.CoreAppID {
+	if app.Namespace == appsvc.CoreNamespace {
 		return errs.ForbiddenError().AppendDetails("核心应用的权限定义由系统维护").Seal()
 	}
 

@@ -46,4 +46,5 @@ func InitRoutes(api, internal *gin.RouterGroup) {
 
 	// 应用启动时用客户端密钥全量同步自己的权限定义（一次请求完成新增/更新/删除）。
 	api.PUT("/app/permissions", httpx.Wrap("应用权限同步失败", syncAppPermissionsHandler))
+	api.PUT("/app/permissions/grants", httpx.Wrap("应用权限授权失败", grantAppPermissionsHandler))
 }

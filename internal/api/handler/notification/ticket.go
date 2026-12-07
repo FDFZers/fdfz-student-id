@@ -1,17 +1,16 @@
 package notification
 
 import (
-	"crypto/subtle"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"fdfz-student-id/internal/api/httpx"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
-	"fdfz-student-id/internal/platform/cfg"
-	appsvc "fdfz-student-id/internal/service/app"
 	notificationsvc "fdfz-student-id/internal/service/notifications"
+	oauthsvc "fdfz-student-id/internal/service/oauth"
 )
 
 const ticketNotificationNamespace = "ffhub_ticket"
@@ -29,8 +28,16 @@ type ticketSendRequest struct {
 
 // ticketSendHandler 不做用户应用授权校验：这是系统工单通知，来源固定为 FFHub 工单。
 func ticketSendHandler(c *gin.Context) *errs.Error {
-	if err := verifyTicketServiceSecret(c); err != nil {
+	namespace, secret, err := httpx.AppBasicAuth(c)
+	if err != nil {
 		return err
+	}
+	app, err := oauthsvc.AuthenticateClientWithSecret(c.Request.Context(), namespace, secret)
+	if err != nil {
+		return err
+	}
+	if app == nil || !strings.EqualFold(app.Namespace, ticketNotificationNamespace) {
+		return errs.ForbiddenError().AppendDetails("工单通知密钥错误").Seal()
 	}
 
 	var req ticketSendRequest
@@ -42,14 +49,6 @@ func ticketSendHandler(c *gin.Context) *errs.Error {
 	}
 	if err := httpx.EnsureUserExists(c, req.UserID); err != nil {
 		return err
-	}
-
-	app, err := appsvc.GetAppByNamespace(c.Request.Context(), ticketNotificationNamespace)
-	if err != nil {
-		return err
-	}
-	if app == nil {
-		return errs.InternalError().AppendDetails("工单通知来源应用不存在")
 	}
 
 	channels := []model.NotificationChannel{model.NotificationChannelInapp, model.NotificationChannelInstant}
@@ -85,17 +84,5 @@ func ticketSendHandler(c *gin.Context) *errs.Error {
 		"instant_notification_id": instantNotificationID,
 		"channels":                notificationsvc.ChannelStrings(result.Channels),
 	})
-	return nil
-}
-
-func verifyTicketServiceSecret(c *gin.Context) *errs.Error {
-	expected := cfg.C.TicketServiceSecret
-	if expected == "" {
-		return errs.CreateError(http.StatusServiceUnavailable, "service_unavailable").AppendDetails("工单通知服务未配置密钥").Seal()
-	}
-	provided := c.GetHeader("X-Ticket-Service-Secret")
-	if subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
-		return errs.ForbiddenError().AppendDetails("工单通知密钥错误").Seal()
-	}
 	return nil
 }

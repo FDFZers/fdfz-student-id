@@ -705,12 +705,34 @@ func upsertRolePermission(ctx context.Context, dh db.Handle, roleID int64, grant
 }
 
 // AddRolePermissions 向用户组追加一批权限模式授权。
+type RolePermissionBatch struct {
+	RoleID int64
+	Grants []*model.RolePermission
+}
+
+type normalizedRolePermissionBatch struct {
+	roleID int64
+	grants []*model.RolePermission
+}
+
 func AddRolePermissions(ctx context.Context, namespace string, roleID int64, grants []*model.RolePermission) *errs.Error {
-	unique, err := normalizeRolePermissionGrants(namespace, grants)
-	if err != nil {
-		return err
+	return AddRolePermissionBatches(ctx, namespace, []RolePermissionBatch{{RoleID: roleID, Grants: grants}})
+}
+
+// AddRolePermissionBatches 在同一事务中给多个用户组追加权限，避免部分成功。
+func AddRolePermissionBatches(ctx context.Context, namespace string, batches []RolePermissionBatch) *errs.Error {
+	normalized := make([]normalizedRolePermissionBatch, 0, len(batches))
+	for _, batch := range batches {
+		unique, err := normalizeRolePermissionGrants(namespace, batch.Grants)
+		if err != nil {
+			return err
+		}
+		if len(unique) == 0 {
+			continue
+		}
+		normalized = append(normalized, normalizedRolePermissionBatch{roleID: batch.RoleID, grants: unique})
 	}
-	if len(unique) == 0 {
+	if len(normalized) == 0 {
 		return nil
 	}
 
@@ -722,9 +744,11 @@ func AddRolePermissions(ctx context.Context, namespace string, roleID int64, gra
 		_ = tx.Rollback(ctx)
 	}()
 
-	for _, grant := range unique {
-		if err := upsertRolePermission(ctx, tx, roleID, grant); err != nil {
-			return err
+	for _, batch := range normalized {
+		for _, grant := range batch.grants {
+			if err := upsertRolePermission(ctx, tx, batch.roleID, grant); err != nil {
+				return err
+			}
 		}
 	}
 

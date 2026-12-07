@@ -11,6 +11,7 @@ import (
 	"fdfz-student-id/internal/api/httpx"
 	"fdfz-student-id/internal/errs"
 	"fdfz-student-id/internal/model"
+	appsvc "fdfz-student-id/internal/service/app"
 	userpermsvc "fdfz-student-id/internal/service/userperm"
 	"fdfz-student-id/internal/validation"
 )
@@ -141,7 +142,7 @@ func deleteAppPermissionHandler(c *gin.Context) *errs.Error {
 	}
 
 	// 核心权限管理定义删除后无法再授予，会导致权限管理自锁。
-	if app.ID == 1 && strings.HasPrefix(def.Value, "permissions.") {
+	if app.Namespace == appsvc.CoreNamespace && strings.HasPrefix(def.Value, "permissions.") {
 		return errs.IllegalStateError().AppendDetails("核心权限定义不允许删除").Seal()
 	}
 

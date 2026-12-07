@@ -163,16 +163,18 @@ func collectUserPermissionGrants(rows pgx.Rows, item string) ([]*model.UserPermi
 // 用户有效权限
 //
 // 有效权限 = 用户组权限模式 ∪ 直接授权，两者都受时间窗与应用状态约束。
+// 角色权限可以跨应用授予，因此权限命名空间按权限自身解析，而不是按角色所属应用。
 // ---------------------------------------------------------------------------
 
 const listUserEffectivePermissionPatternsSQL = `
 SELECT rp.permission
 FROM user_roles ur
 JOIN roles r ON r.id = ur.role_id
-JOIN apps a ON a.id = r.app_id
-    AND a.status = 'active' AND a.deleted_at IS NULL
+JOIN apps role_app ON role_app.id = r.app_id
+    AND role_app.status = 'active' AND role_app.deleted_at IS NULL
 JOIN role_permissions rp ON rp.role_id = ur.role_id
-    AND split_part(rp.permission, ':', 1) = a.namespace
+JOIN apps perm_app ON perm_app.namespace = split_part(rp.permission, ':', 1)
+    AND perm_app.status = 'active' AND perm_app.deleted_at IS NULL
 WHERE ur.user_id = $1
   AND (ur.valid_from  IS NULL OR ur.valid_from  <= now())
   AND (ur.valid_until IS NULL OR ur.valid_until >  now())

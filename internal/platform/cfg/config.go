@@ -38,7 +38,6 @@ type Config struct {
 	FilestoreHMACSecret       string // 文件存储接口 HMAC 签名密钥，必填：FILESTORE_HMAC_SECRET
 	NapCatEndpoint            string // NapCat（OneBot 11 HTTP）地址：NAPCAT_ENDPOINT
 	NapCatToken               string // NapCat 访问令牌，必填：NAPCAT_TOKEN
-	TicketServiceSecret       string // 工单服务内部通知密钥：TICKET_SERVICE_SECRET
 	AuthFrontendURL           string // 认证前端地址，用于跳转：AUTH_FRONTEND_URL
 	SMTP                      SMTPConfig
 	SMTPBackup                SMTPConfig // 备用发信服务，用于 SMTPBackupDomains 中的域名；Host 为空时禁用
@@ -169,7 +168,6 @@ func LoadConfig() error {
 	if cfg.NapCatToken, err = requireEnv("NAPCAT_TOKEN"); err != nil {
 		return err
 	}
-	cfg.TicketServiceSecret = os.Getenv("TICKET_SERVICE_SECRET")
 
 	if cfg.FilestoreHMACSecret, err = requireEnv("FILESTORE_HMAC_SECRET"); err != nil {
 		return err
